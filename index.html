@@ -1645,7 +1645,8 @@ function construirFicha(a){
   return [h('div',{class:'fi-cab',id:'fi-cab'},cabFicha(a)),
     h('div',{class:'fi-acc',id:'fi-acc'},accFicha(a)),
     h('div',{id:'fi-banda'},bandaFicha(a)),
-    h('section',{class:'fi-sec'},h('h3',null,'Empresa'),
+    a.tipo!=='bloqueada'?h('section',{class:'fi-sec',id:'fi-rapido'},rapidoFicha(a)):null,
+h('section',{class:'fi-sec'},h('h3',null,'Empresa'),
       h('div',{class:'campos'},campo('Nombre','nombre',a),campo('Nombre oficial','nombreOficial',a),campo('CIF','cif',a),
         campo('Provincia','provincia',a,{list:'dl-prov',ph:'Burgos, Bizkaia…'}),campo('Ciudad','ciudad',a),campo('Sector','sector',a),
         campo('A qué se dedica','actividad',a,{area:1,rows:2,full:1}),campo('Qué vende','productos',a,{area:1,rows:2,full:1}),
@@ -1653,7 +1654,7 @@ function construirFicha(a){
         campo('Resumen','resumen',a,{area:1,rows:3,full:1})),
       h('div',{id:'fi-perfil'},perfilFicha(a)),
       h('datalist',{id:'dl-prov'},PROV_N.map(p=>h('option',{value:p})))),
-    h('section',{class:'fi-sec'},h('h3',null,'Volúmenes',h('small',null,'al año')),h('div',{class:'vols'},bloqueVol(a,'mar'),bloqueVol(a,'aer'))),
+    h('section',{class:'fi-sec'},h('h3',null,'Volúmenes',h('small',null,'al año')),h('div',{class:'vols'},bloqueVol(a,'mar'),bloqueVol(a,'aer')),h('div',{id:'vol-chips',class:'fila-btns',style:'margin-top:8px'})),
     h('section',{class:'fi-sec'},h('h3',null,'Relación'),
       h('div',{class:'campos'},campo('Estado','estado',a,{sel:ESTADOS}),campo('Transitario o naviera actual','transitario',a,{ph:'DSV, Kuehne+Nagel…'}),
         campo('Tráficos principales','traficos',a,{ph:'Shanghái → Bilbao, Valencia → México…'}),campo('Incoterm habitual','incoterm',a,{ph:'FOB, EXW, CIF…'}),
@@ -1730,6 +1731,7 @@ function syncFicha(){const a=S.cuentas.get(S.abierta);if(!a)return;const f=$('#f
   if(!dentro('fi-con'))rc($('#fi-con'),...contactosFicha(a));
   if(!dentro('fi-his'))rc($('#fi-his'),...historialFicha(a));
   if(!dentro('fi-fechas'))rc($('#fi-fechas'),seccionFechas(a));
+if($('#fi-rapido')&&!dentro('fi-rapido'))rc($('#fi-rapido'),...rapidoFicha(a));
   if(!dentro('fi-comp'))rc($('#fi-comp'),compFicha(a));
   rc($('#fi-cerca'),seccionCerca(a));
   const pc=f.querySelector('[data-fchk="proyectos"]');if(pc&&pc!==act)pc.checked=!!a.proyectos;}
@@ -2038,7 +2040,7 @@ async function leadACuenta(l,estado){const ya=buscarCuentaPorEmpresa(l);if(ya)re
   const fuentes=[...(l.fuentes||[]),l.senal?.url?{url:l.senal.url,titulo:l.senal.fuente||'Fuente'}:null].filter(f=>f&&urlSegura(f.url));
   return crear(cuentaBase({nombre:l.nombre,nkey:l.nkey||nkey(l.nombre),cif:normCif(l.cif)||null,provincia:l.provincia||null,ciudad:l.ciudad||null,sector:l.sector||null,productos:l.productos||null,
     tamano:l.tamano==='grande'?'grande':null,web:limpiarWeb(l.web),telefono:l.telefono||null,contactos:conts,estado,proyectos:!!l.proyectos,
-    notas:l.motivo?'Lead: '+l.motivo:null,traficos:l.paises||null,relleno:l.sector?'hecho':'pendiente',verif:fuentes.length&&l.origen!=='rapido'?'ok':'sin',verifFecha:fuentes.length&&l.origen!=='rapido'?ahora():null,fuentes,origen:'lead',
+    notas:l.motivo?'Lead: '+l.motivo:null,traficos:l.paises||null,relleno:l.sector?'hecho':'pendiente',verif:fuentes.length&&l.origen!=='rapido'?'ok':'cola',verifPedido:fuentes.length&&l.origen!=='rapido'?null:ahora(),verifFecha:fuentes.length&&l.origen!=='rapido'?ahora():null,fuentes,origen:'lead',
     historial:[entrada(estado==='competencia'?'Lead validado: trabaja con otro transitario y el cambio es difícil.':'Lead validado: tiene tráfico.')]}));}
 async function validarTiene(id){const l=S.leads.get(id);if(!l||!puedeEscribir())return;
   try{const cid=await leadACuenta(l,'contactado');await guardarDoc('leads',id,{estado:'tiene',validado:ahora(),cuentaId:cid},true);marcarPlanHecho({leadId:id});
@@ -2631,6 +2633,40 @@ function dialogoAjustes(){const c={...CONFIG_DEF,...S.config};let modo=c.modo;
         pausaBusqueda:pv!=='no',pausaHasta:pv==='semana'?sumarDias(lunesDe(),7):null});toast('Ajustes guardados');}}],{ancho:1});}
 function estadoPausa(){const c=S.config;if(!c.pausaBusqueda)return null;if(c.pausaHasta&&c.pausaHasta<=hoy())return null;return c.pausaHasta?'hasta el '+fechaCorta(c.pausaHasta):'hasta que la reactives';}
 
+</script>
+<script>
+/* js/rapido.js · actualización rápida de una cuenta (pocos toques) */
+const TRANSIT_RAPIDOS=['DSV','Kuehne+Nagel','DHL','CEVA','Expeditors','Maersk'];
+const SEG_RAPIDOS=[[0,'Sin fecha'],[7,'1 semana'],[14,'2 semanas'],[30,'1 mes']];
+const TXT_RAPIDO={llamada:'Llamada.',visita:'Visita.',oferta:'Oferta enviada.',nocontesta:'Llamada sin respuesta.'};
+S.rapido={tipo:null,nota:'',dias:0};
+function registrarRapido(id){const a=S.cuentas.get(id);if(!a)return;const r=S.rapido;if(!r.tipo)return;
+const tipoHis=r.tipo==='nocontesta'?'llamada':r.tipo;
+const patch={historial:[...(a.historial||[]),entrada(r.nota.trim()||TXT_RAPIDO[r.tipo],tipoHis)]};
+if(r.dias)patch.seguimientos=[...(a.seguimientos||[]),{id:nid(),fecha:sumarDias(hoy(),r.dias),texto:r.tipo==='oferta'?'Preguntar por la oferta':'Volver a hablar',hecho:false,origen:'manual'}];
+if(r.tipo==='oferta'){if(['sin_contactar','contactado'].includes(a.estado))patch.estado='oferta';if(!a.marcas?.cotizacion)patch.marcas={...(a.marcas||{}),cotizacion:hoy()};}
+else if(r.tipo!=='nocontesta'&&(a.estado||'sin_contactar')==='sin_contactar')patch.estado='contactado';
+guardar(id,patch,true);if(r.tipo==='visita')marcarPlanHecho({cuentaId:id,tipo:'visita'});
+const v=r.tipo;S.rapido={tipo:null,nota:'',dias:0};syncFicha();toast(v==='nocontesta'?'Anotado: no contesta':v==='oferta'?'Oferta anotada'+(r.dias?' con seguimiento':''):'Anotado');}
+function rapidoFicha(a){const r=S.rapido;const chip=(txt,on,fn)=>h('button',{class:'chip-b'+(on?' on':''),type:'button','aria-pressed':String(!!on),style:on?'background:var(--brand);color:#fff':'',onclick:fn},txt);
+const out=[h('h3',null,'Actualizar en un toque')];
+out.push(h('p',{class:'nota',style:'margin:0 0 6px'},'He hecho:'),h('div',{class:'fila-btns'},[['llamada','Llamada'],['visita','Visita'],['oferta','Oferta enviada'],['nocontesta','No contesta']].map(([k,t])=>chip(t,r.tipo===k,()=>{S.rapido={tipo:r.tipo===k?null:k,nota:'',dias:k==='nocontesta'?2:0};rc($('#fi-rapido'),...rapidoFicha(S.cuentas.get(a.id)));}))));
+if(r.tipo){const nota=h('input',{class:'in',placeholder:'Qué se ha dicho (opcional)',value:r.nota,oninput:e=>{S.rapido.nota=e.target.value;}});
+out.push(nota,h('p',{class:'nota',style:'margin:8px 0 6px'},'Volver a hablar:'),h('div',{class:'fila-btns'},SEG_RAPIDOS.map(([d,t])=>chip(d===2&&0?t:t,r.dias===d,()=>{S.rapido.dias=d;rc($('#fi-rapido'),...rapidoFicha(S.cuentas.get(a.id)));}))),
+h('div',{class:'fila-btns',style:'margin-top:8px'},h('button',{class:'btn rojo',type:'button',onclick:()=>registrarRapido(a.id)},'Guardar'),h('button',{class:'btn ghost',type:'button',onclick:()=>{S.rapido={tipo:null,nota:'',dias:0};rc($('#fi-rapido'),...rapidoFicha(S.cuentas.get(a.id)));}},'Cancelar')));}
+out.push(h('p',{class:'nota',style:'margin:12px 0 6px'},'Estado:'),h('div',{class:'fila-btns'},ESTADOS.map(([k,t])=>chip(t,(a.estado||'sin_contactar')===k,()=>{if((a.estado||'sin_contactar')===k)return;guardar(a.id,{estado:k,historial:[...(a.historial||[]),entrada('Estado: '+t+'.','sistema')]},true);toast('Estado: '+t);syncFicha();}))));
+out.push(h('p',{class:'nota',style:'margin:12px 0 6px'},'Transitario actual:'),h('div',{class:'fila-btns'},[...TRANSIT_RAPIDOS.map(t=>chip(t,fold(a.transitario||'')===fold(t),()=>{guardar(a.id,{transitario:t},true);syncFicha();})),chip('Ninguno',!!a.transitario===false&&a.transitario!==undefined&&a.transitario!==null?false:false,()=>{guardar(a.id,{transitario:null},true);syncFicha();}),
+h('button',{class:'chip-b',type:'button',onclick:()=>{const el=document.querySelector('#ficha [data-f="transitario"]');if(el){el.scrollIntoView({block:'center'});el.focus();}}},'Otro…')]),
+a.transitario&&!TRANSIT_RAPIDOS.some(t=>fold(t)===fold(a.transitario))?h('p',{class:'nota',style:'margin:6px 0 0'},'Ahora: '+a.transitario):null);
+return out;}
+/* valores rápidos para los volúmenes */
+(function(){const f=document.getElementById('ficha');if(!f)return;
+const TEU=[10,25,50,100,250,500,1000],TON=[1,5,10,25,50,100,250];
+f.addEventListener('focusin',e=>{const el=e.target;const box=document.getElementById('vol-chips');if(!box)return;
+if(!(el.dataset&&el.dataset.num&&/^vol\./.test(el.dataset.f||''))){return;}
+const mar=/^vol\.m/.test(el.dataset.f);const vals=mar?TEU:TON;
+rc(box,h('span',{class:'nota'},mar?'TEU/año:':'t/año:'),...vals.map(v=>h('button',{class:'chip-b',type:'button',onmousedown:ev=>ev.preventDefault(),onclick:()=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}},String(v))),
+h('button',{class:'chip-b',type:'button',onmousedown:ev=>ev.preventDefault(),onclick:()=>{el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}},'Borrar'));});})();
 </script>
 <script>
 /* js/hacer.js · pestaña «Hacer»: lo que toca hoy */
