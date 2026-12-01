@@ -796,7 +796,7 @@ tr.bloq .nombre .ic{width:16px;height:16px}
     </div>
     <div class="toolbar">
       <label class="search"><span class="ic" id="ic-ql"></span><input id="ql" type="search" placeholder="Buscar empresa, sector, país…" autocomplete="off" aria-label="Buscar leads"></label>
-      <select id="fl-tam" aria-label="Tamaño"><option value="">Tamaño</option><option value="grande">Grandes</option><option value="pyme">Pymes</option></select>
+      <select id="fl-tam" aria-label="Tamaño"><option value="">Tamaño</option><option value="muy_grande">Muy grandes</option><option value="grande">Grandes</option><option value="mediana">Medianas</option><option value="pequena">Pequeñas</option><option value="pyme">Pymes (sin precisar)</option></select>
       <select id="fl-conf" aria-label="Confianza"><option value="">Confianza</option><option value="75">75 % o más</option><option value="50">50 % o más</option><option value="30">30 % o más</option></select>
       <select id="fl-prov" aria-label="Provincia"></select>
       <select id="fl-sentido" aria-label="Sentido"><option value="">Sentido</option><option value="importacion">Importación</option><option value="exportacion">Exportación</option></select>
@@ -2020,7 +2020,7 @@ function tarjetaLead(l){const c=l.confianza||0;const prod=l.producto||'ambos';
   return h('article',{class:'lead'},
     h('div',{class:'lead-cab'},h('h3',null,l.nombre),h('span',{class:'badge conf '+confClase(c),title:'Confianza'},c+' %')),
     h('div',{class:'badges'},h('span',{class:'badge'},ic(prod==='maritimo'?'ship':'plane'),PRODUCTO_TXT[prod]),l.sentido?h('span',{class:'badge'},SENTIDO_TXT[l.sentido]):null,
-      l.tamano?h('span',{class:'badge'},l.tamano==='grande'?'Grande':'Pyme'):null,l.proyectos?h('span',{class:'badge'},'Proyectos'):null,
+      l.tamano?h('span',{class:'badge'},tamTxt(l.tamano)):null,l.proyectos?h('span',{class:'badge'},'Proyectos'):null,
       l.gemeloDe?.nombre?h('span',{class:'badge b-cola'},'Gemelo de '+l.gemeloDe.nombre):null,l.origen==='rapido'?h('span',{class:'badge b-claude'},'Sin verificar'):null),
     h('div',{class:'meta'},[l.sector,lugar,l.paises?'→ '+l.paises:null].filter(Boolean).join(' · ')),
     l.motivo?h('p',{class:'motivo'},l.motivo):null,
@@ -2043,8 +2043,8 @@ async function leadACuenta(l,estado){const ya=buscarCuentaPorEmpresa(l);if(ya)re
   const conts=l.contacto?.nombre||l.email?[{id:nid(),nombre:l.contacto?.nombre||'',cargo:l.contacto?.cargo||'',telefono:'',email:l.email||'',notas:''}]:[];
   const fuentes=[...(l.fuentes||[]),l.senal?.url?{url:l.senal.url,titulo:l.senal.fuente||'Fuente'}:null].filter(f=>f&&urlSegura(f.url));
   return crear(cuentaBase({nombre:l.nombre,nkey:l.nkey||nkey(l.nombre),cif:normCif(l.cif)||null,provincia:l.provincia||null,ciudad:l.ciudad||null,sector:l.sector||null,productos:l.productos||null,
-    tamano:l.tamano==='grande'?'grande':null,web:limpiarWeb(l.web),telefono:l.telefono||null,contactos:conts,estado,proyectos:!!l.proyectos,
-    notas:l.motivo?'Lead: '+l.motivo:null,traficos:l.paises||null,relleno:l.sector?'hecho':'pendiente',verif:fuentes.length&&l.origen!=='rapido'?'ok':'cola',verifPedido:fuentes.length&&l.origen!=='rapido'?null:ahora(),verifFecha:fuentes.length&&l.origen!=='rapido'?ahora():null,fuentes,origen:'lead',
+    tamano:({muy_grande:'grande',grande:'grande',mediana:'mediana',pequena:'pequeña'})[l.tamano]||null,web:limpiarWeb(l.web),telefono:l.telefono||null,contactos:conts,estado,proyectos:!!l.proyectos,
+    notas:[l.motivo?'Lead: '+l.motivo:null,estimacionTxt(l)?'Transporte estimado al año ('+estimacionTxt(l)+')':null].filter(Boolean).join(' · ')||null,traficos:l.paises||null,relleno:l.sector?'hecho':'pendiente',verif:fuentes.length&&l.origen!=='rapido'?'ok':'cola',verifPedido:fuentes.length&&l.origen!=='rapido'?null:ahora(),verifFecha:fuentes.length&&l.origen!=='rapido'?ahora():null,fuentes,origen:'lead',
     historial:[entrada(estado==='competencia'?'Lead validado: trabaja con otro transitario y el cambio es difícil.':'Lead validado: tiene tráfico.')]}));}
 async function validarTiene(id){const l=S.leads.get(id);if(!l||!puedeEscribir())return;
   try{const cid=await leadACuenta(l,'contactado');await guardarDoc('leads',id,{estado:'tiene',validado:ahora(),cuentaId:cid},true);marcarPlanHecho({leadId:id});
@@ -2067,7 +2067,7 @@ function camposPedido(o){const cant=h('select',{class:'in'},opciones(o.cantidade
   const prod=h('select',{class:'in'},opciones([['aereo','Aéreo'],['maritimo','Marítimo'],['ambos','Aéreo y marítimo']],'ambos'));
   const sent=h('select',{class:'in'},opciones([['ambos','Importación y exportación'],['importacion','Importación'],['exportacion','Exportación']],'ambos'));
   const prov=h('select',{class:'in'},opciones([['','Toda mi zona'],...PROV_N.map(p=>[p,p])],''));
-  const tam=h('select',{class:'in'},opciones([['','Cualquier tamaño'],['grande','Grandes'],['pyme','Pymes']],''));
+  const tam=h('select',{class:'in'},opciones([['','Cualquier tamaño'],['muy_grande','Muy grandes'],['grande','Grandes'],['mediana','Medianas'],['pequena','Pequeñas']],''));
   const sector=h('input',{class:'in',placeholder:'Sector o producto (opcional)'});const pais=h('input',{class:'in',placeholder:'País de origen o destino (opcional)'});
   const gem=h('input',{type:'checkbox'});
   const el=h('div',{class:'campos'},h('label',{class:'campo'},h('span',null,'Cuántos'),cant),h('label',{class:'campo'},h('span',null,'Producto'),prod),
@@ -2076,7 +2076,7 @@ function camposPedido(o){const cant=h('select',{class:'in'},opciones(o.cantidade
     h('label',{class:'check full'},gem,h('span',null,'Gemelos: competidores de mis clientes, que suelen mover tráficos parecidos')));
   const leer=()=>({cantidad:Number(cant.value),producto:prod.value,sentido:sent.value,provincia:prov.value||null,tamano:tam.value||null,sector:sector.value.trim()||null,pais:pais.value.trim()||null,gemelos:gem.checked});
   return {el,leer};}
-function textoPedido(p){return `${p.cantidad} leads ${PRODUCTO_TXT[p.producto].toLowerCase()}${p.sentido!=='ambos'?' de '+SENTIDO_TXT[p.sentido].toLowerCase():''} en ${p.provincia||'toda la zona'}${p.tamano?' ('+(p.tamano==='grande'?'grandes':'pymes')+')':''}${p.sector?', sector '+p.sector:''}${p.pais?', con '+p.pais:''}${p.gemelos?', gemelos de mis clientes':''}`;}
+function textoPedido(p){return `${p.cantidad} leads ${PRODUCTO_TXT[p.producto].toLowerCase()}${p.sentido!=='ambos'?' de '+SENTIDO_TXT[p.sentido].toLowerCase():''} en ${p.provincia||'toda la zona'}${p.tamano?' ('+tamTxt(p.tamano).toLowerCase()+')':''}${p.sector?', sector '+p.sector:''}${p.pais?', con '+p.pais:''}${p.gemelos?', gemelos de mis clientes':''}`;}
 function dialogoLeadsInternet(){if(!puedeEscribir())return;const c=camposPedido({cantidades:[['5','5'],['10','10'],['20','20'],['30','30']]});
   abrirDialogo('Pedir leads a Claude',h('div',null,h('p',{class:'nota'},'Deja aquí el encargo y Claude lo hace solo, sin que abras Claude, en la próxima tanda automática ('+proximaTanda()+'). Cada lead llevará su señal, su fuente y solo contactos publicados.'),c.el),
     [{txt:'Cancelar',clase:'ghost'},{txt:'Crear encargo',clase:'rojo',fn:async()=>{const p=c.leer();
@@ -2089,18 +2089,18 @@ async function generarRapidos(p){const excl=[...S.cuentas.values(),...S.leads.va
   const clientes=p.gemelos?mias().filter(a=>['activo','oferta','prueba','competencia','contactado'].includes(a.estado)).slice(0,25).map(a=>`${a.nombre} (${a.sector||a.productos||'sector desconocido'})`).join('; '):'';
   const zona=p.provincia||'País Vasco (Araba, Bizkaia, Gipuzkoa), Cantabria o Castilla y León';
   const prompt=`Eres analista de comercio exterior para un comercial de transporte internacional aéreo y marítimo (freight forwarding) en España.
-Propón ${p.cantidad} empresas reales con sede o planta en ${zona} que probablemente ${p.sentido==='importacion'?'importen':p.sentido==='exportacion'?'exporten':'importen o exporten'} por ${p.producto==='aereo'?'avión':p.producto==='maritimo'?'barco (contenedor)':'avión o barco'}${p.tamano?(p.tamano==='grande'?', empresas grandes':', pymes'):''}${p.sector?', del sector '+p.sector:''}${p.pais?', con relación con '+p.pais:''}.
+Propón ${p.cantidad} empresas reales con sede o planta en ${zona} que probablemente ${p.sentido==='importacion'?'importen':p.sentido==='exportacion'?'exporten':'importen o exporten'} por ${p.producto==='aereo'?'avión':p.producto==='maritimo'?'barco (contenedor)':'avión o barco'}${p.tamano?', empresas de tamaño '+tamTxt(p.tamano).toLowerCase()+' (muy grande, grande, mediana o pequeña)':''}${p.sector?', del sector '+p.sector:''}${p.pais?', con relación con '+p.pais:''}.
 ${clientes?'Busca sobre todo competidores directos de estos clientes, que fabrican lo mismo y probablemente tienen tráficos parecidos: '+clientes+'.':''}
 Usa solo tu conocimiento general: no puedes buscar en internet. Incluye solo empresas que conozcas con seguridad. No incluyas transitarios, navieras, aerolíneas ni operadores logísticos. No inventes teléfonos, correos ni personas.
 No propongas ninguna de estas empresas, que ya están en la app: ${excl||'(ninguna)'}.
 
-Responde solo con un array JSON. Cada objeto: {"nombre": texto, "provincia": texto, "ciudad": texto o null, "sector": texto corto, "productos": qué vende, breve, "tamano": "grande" o "pyme" o null, "producto": "aereo", "maritimo" o "ambos", "sentido": "importacion", "exportacion" o "ambos", "paises": orígenes o destinos probables, breve, "motivo": por qué es un buen lead en una frase, "senal": "planta", "socio", "oficina", "distribuidor", "catalogo" o "gemelo", "gemeloDe": nombre del cliente del que es competidor o null, "proyectos": true si vende por proyectos a destinos variables, "confianza": número del 10 al 60}`;
+Responde solo con un array JSON. Cada objeto: {"nombre": texto, "provincia": texto, "ciudad": texto o null, "sector": texto corto, "productos": qué vende, breve, "tamano": "muy_grande", "grande", "mediana", "pequena" o null, "gastoMar": euros al año que gasta en transporte marítimo (número redondo, solo si puedes estimarlo con base; si no, null), "gastoAer": euros al año en transporte aéreo (igual), "producto": "aereo", "maritimo" o "ambos", "sentido": "importacion", "exportacion" o "ambos", "paises": orígenes o destinos probables, breve, "motivo": por qué es un buen lead en una frase, "senal": "planta", "socio", "oficina", "distribuidor", "catalogo" o "gemelo", "gemeloDe": nombre del cliente del que es competidor o null, "proyectos": true si vende por proyectos a destinos variables, "confianza": número del 10 al 60}`;
   toast('Claude está pensando los leads. Puede tardar un minuto.');
   try{const res=await S.sample.json(prompt,{modelTier:'default'});const arr=Array.isArray(res)?res:Array.isArray(res?.leads)?res.leads:[];let n=0;
     for(const o of arr){if(!o||!txt(o.nombre,140))continue;const prov=normProv(txt(o.provincia,60));const lead={nombre:o.nombre.trim().slice(0,140),nkey:nkey(o.nombre)};
       if(buscarCuentaPorEmpresa(lead)||[...S.leads.values()].some(x=>(x.nkey||nkey(x.nombre))===lead.nkey))continue;
       const gem=txt(o.gemeloDe,140)?mias().find(a=>fold(a.nombre)===fold(o.gemeloDe)):null;
-      try{await crearDoc('leads',{...lead,cif:null,provincia:prov,ciudad:txt(o.ciudad,80),sector:txt(o.sector,80),productos:txt(o.productos,200),tamano:o.tamano==='grande'||o.tamano==='pyme'?o.tamano:null,
+      try{await crearDoc('leads',{...lead,cif:null,provincia:prov,ciudad:txt(o.ciudad,80),sector:txt(o.sector,80),productos:txt(o.productos,200),tamano:['muy_grande','grande','mediana','pequena','pyme'].includes(o.tamano)?o.tamano:null,gastoMar:Number.isFinite(Number(o.gastoMar))&&Number(o.gastoMar)>0?Math.round(Number(o.gastoMar)):null,gastoAer:Number.isFinite(Number(o.gastoAer))&&Number(o.gastoAer)>0?Math.round(Number(o.gastoAer)):null,
         producto:['aereo','maritimo','ambos'].includes(o.producto)?o.producto:p.producto,sentido:['importacion','exportacion','ambos'].includes(o.sentido)?o.sentido:p.sentido,paises:txt(o.paises,120),
         motivo:txt(o.motivo,300),senal:{tipo:SENAL_TXT[o.senal]?o.senal:'catalogo',fecha:null,fuente:'Conocimiento de Claude, sin verificar'},confianza:Math.min(60,Math.max(10,Number(o.confianza)||30)),
         proyectos:o.proyectos===true,gemeloDe:gem?{id:gem.id,nombre:gem.nombre}:(txt(o.gemeloDe,140)?{id:null,nombre:o.gemeloDe}:null),fuentes:[],origen:'rapido',estado:'nuevo',telefono:null,contacto:null,email:null});n++;}catch{break;}}
@@ -2675,6 +2675,29 @@ rc(box,h('span',{class:'nota'},mar?'TEU/año:':'t/año:'),...vals.map(v=>h('butt
 h('button',{class:'chip-b',type:'button',onmousedown:ev=>ev.preventDefault(),onclick:()=>{el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}},'Borrar'));});})();
 </script>
 <script>
+/* js/tamano.js · tamaño de la empresa y estimación de transporte al año */
+const TAM_LEAD=[['muy_grande','Muy grande'],['grande','Grande'],['mediana','Mediana'],['pequena','Pequeña']];
+const tamTxt=t=>({muy_grande:'Muy grande',grande:'Grande',mediana:'Mediana',pequena:'Pequeña',pyme:'Pyme'})[t]||'';
+const EST_TAM={muy_grande:{mar:[1000000,5000000],aer:[250000,1000000]},grande:{mar:[300000,1000000],aer:[75000,250000]},mediana:{mar:[75000,300000],aer:[20000,75000]},pequena:{mar:[15000,75000],aer:[5000,20000]},pyme:{mar:[15000,300000],aer:[5000,75000]}};
+function eurCorto(n){if(n>=1e6){const m=n/1e6;return (Number.isInteger(m)?m:m.toFixed(1).replace('.',','))+' M€';}return Math.round(n/1000)+' mil €';}
+function estimacion(l){const modos=l.producto==='maritimo'?['mar']:l.producto==='aereo'?['aer']:['mar','aer'];const out={};
+for(const m of modos){const real=Number(m==='mar'?l.gastoMar:l.gastoAer);
+if(real>0)out[m]={v:real,base:l.gastoBase==='manual'?'tuya':'estimada'};
+else if(l.tamano&&EST_TAM[l.tamano])out[m]={r:EST_TAM[l.tamano][m],base:'tamaño'};}return out;}
+function estimacionTxt(l){const e=estimacion(l);const t=[];
+if(e.mar)t.push('marítimo '+(e.mar.v?'~'+eurCorto(e.mar.v):eurCorto(e.mar.r[0])+' – '+eurCorto(e.mar.r[1])));
+if(e.aer)t.push('aéreo '+(e.aer.v?'~'+eurCorto(e.aer.v):eurCorto(e.aer.r[0])+' – '+eurCorto(e.aer.r[1])));
+if(!t.length)return '';const orient=(e.mar&&!e.mar.v)||(e.aer&&!e.aer.v);return t.join(' · ')+(orient?' (orientativo por tamaño)':'');}
+function dialogoTamano(id){const l=S.leads.get(id);if(!l||!puedeEscribir())return;let tam=l.tamano&&l.tamano!=='pyme'?l.tamano:null;
+const mar=h('input',{class:'in',inputmode:'numeric',placeholder:'€ al año',value:l.gastoMar?String(l.gastoMar):''}),aer=h('input',{class:'in',inputmode:'numeric',placeholder:'€ al año',value:l.gastoAer?String(l.gastoAer):''});
+const ayuda=h('p',{class:'nota full',style:'margin:0'});const segs=h('div',{class:'full'});
+const pinta=()=>{rc(segs,segmento([...TAM_LEAD],tam,v=>{tam=v;pinta();},'Tamaño'));const e=tam&&EST_TAM[tam];
+rc(ayuda,[e?`Con este tamaño estimo, si lo dejas vacío: marítimo ${eurCorto(e.mar[0])} – ${eurCorto(e.mar[1])} al año y aéreo ${eurCorto(e.aer[0])} – ${eurCorto(e.aer[1])}. Son cifras orientativas; si sabes algo más concreto, escríbelo.`:'Elige el tamaño de la empresa. Después puedes escribir tú los euros al año si los sabes.']);};pinta();
+const n=v=>{const x=Number(String(v).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'));return Number.isFinite(x)&&x>0?Math.round(x):null;};
+abrirDialogo('Tamaño y transporte · '+l.nombre,h('div',{class:'campos'},segs,h('label',{class:'campo'},h('span',null,'Marítimo (€ al año)'),mar),h('label',{class:'campo'},h('span',null,'Aéreo (€ al año)'),aer),ayuda),
+[{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:async()=>{const gm=n(mar.value),ga=n(aer.value);await guardarDoc('leads',id,{tamano:tam,gastoMar:gm,gastoAer:ga,gastoBase:(gm||ga)?'manual':null},true);toast('Guardado');}}]);}
+</script>
+<script>
 /* js/hacer.js · pestaña «Hacer»: lo que toca hoy */
 RENDER.hacer=renderHacer;
 const LEAD_PROD={aereo:'Aéreo',maritimo:'Marítimo',ambos:'Aéreo y marítimo'};
@@ -2691,8 +2714,9 @@ if(l.intentos||l.interes){const it=[l.intentos?`${l.intentos} intento${l.intento
 if(corto)return L;
 const sn=l.senal;if(sn&&(sn.tipo||sn.fuente)){const u=urlSegura(sn.url);const t=[LEAD_SENAL[sn.tipo]||sn.tipo||'',sn.fecha?'('+sn.fecha+')':''].filter(Boolean).join(' ');
 L.push(fila('Señal',t,sn.fuente?' · ':'',sn.fuente?(u?h('a',{href:u,target:'_blank',rel:'noopener'},sn.fuente):sn.fuente):null));}
-const ext=[l.ciudad&&l.provincia?`${l.ciudad} (${l.provincia})`:l.ciudad||l.provincia,l.tamano==='grande'?'empresa grande':l.tamano==='pyme'?'pyme':null,l.proyectos?'vende por proyectos':null].filter(Boolean).join(' · ');
+const ext=[l.ciudad&&l.provincia?`${l.ciudad} (${l.provincia})`:l.ciudad||l.provincia,l.tamano?'empresa '+tamTxt(l.tamano).toLowerCase():null,l.proyectos?'vende por proyectos':null].filter(Boolean).join(' · ');
 if(ext)L.push(fila('Dónde y tamaño',ext));
+const es=estimacionTxt(l);L.push(fila('Transporte al año',es||'sin estimar (pon el tamaño)',' ',h('button',{class:'lnk-n',type:'button',onclick:()=>dialogoTamano(l.id)},l.tamano?'cambiar':'poner tamaño')));
 const ct=l.contacto?.nombre?`${l.contacto.nombre}${l.contacto.cargo?', '+l.contacto.cargo:''}`:null;
 if(ct)L.push(fila('Contacto',ct));
 const w=l.web?limpiarWeb(l.web):null;const wu=w?urlSegura(/^https?:/.test(w)?w:'https://'+w):null;
@@ -3139,8 +3163,9 @@ tarjetaLead=function(l){const c=l.confianza||0;const prod=l.producto||'ambos';
       h('div',{class:'lead-tit'},h('h3',null,l.nombre),h('div',{class:'meta'},[l.sector,lugar].filter(Boolean).join(' · '))),anillo(c)),
     h('div',{class:'badges'},h('span',{class:'badge prod'},ic(prod==='aereo'?'plane':'ship'),PRODUCTO_TXT[prod]),l.sentido?h('span',{class:'badge'},SENTIDO_TXT[l.sentido]):null,
       paises?h('span',{class:'badge dest'},ic('globe'),paises):null,
-      l.tamano?h('span',{class:'badge'},l.tamano==='grande'?'Grande':'Pyme'):null,l.proyectos?h('span',{class:'badge'},'Proyectos'):null,
+      l.tamano?h('span',{class:'badge'},tamTxt(l.tamano)):null,l.proyectos?h('span',{class:'badge'},'Proyectos'):null,
       l.gemeloDe?.nombre?h('span',{class:'badge b-cola'},'Gemelo de '+l.gemeloDe.nombre):null,l.origen==='rapido'?h('span',{class:'badge b-claude'},'Sin verificar'):null),
+    h('div',{class:'meta',style:'margin:2px 0 4px'},h('b',null,'Transporte al año: '),estimacionTxt(l)||'sin estimar',' · ',h('button',{class:'lnk-n',type:'button',onclick:()=>dialogoTamano(l.id)},l.tamano?'cambiar tamaño y €':'poner tamaño y €')),
     l.motivo?h('p',{class:'motivo'},l.motivo):null,
     sen.tipo||sen.fuente?h('div',{class:'senal'},h('b',null,(SENAL_TXT[sen.tipo]||'Señal')+':'),h('span',null,sen.fecha?(/^\d{4}-\d{2}-\d{2}$/.test(sen.fecha)?fecha(sen.fecha):sen.fecha):''),
       sen.fuente?h('span',null,'· fuente: ',fuenteUrl?h('a',{href:fuenteUrl,target:'_blank',rel:'noopener'},sen.fuente):sen.fuente):(fuenteUrl?h('a',{href:fuenteUrl,target:'_blank',rel:'noopener'},'ver fuente'):null)):null,
