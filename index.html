@@ -1964,7 +1964,7 @@ S.fl={tab:'todos',tam:'',conf:'',prov:'',sentido:'',q:''};S.limLeads=60;
 const leadEstado=l=>l.estado||'nuevo';
 function leadOculto(l){const a=buscarCuentaPorEmpresa(l);if(!a)return false;return a.tipo==='bloqueada'?'bloqueada':'mia';}
 const esDescartado=l=>['no_tiene','descartado'].includes(leadEstado(l));
-function leadsVisibles(){return [...S.leads.values()].filter(l=>leadEstado(l)==='nuevo'&&!leadOculto(l));}
+function leadsVisibles(){const H=hoy();return [...S.leads.values()].filter(l=>leadEstado(l)==='nuevo'&&!leadOculto(l)&&!(l.volver&&l.volver>H));}
 function filtrarLeads(){const f=S.fl;const q=fold(f.q);let arr;
   if(f.tab==='descartados')arr=[...S.leads.values()].filter(esDescartado);
   else{arr=leadsVisibles();if(f.tab!=='todos')arr=arr.filter(l=>(l.producto||'ambos')===f.tab);}
@@ -2681,6 +2681,7 @@ const mueve=[l.producto?LEAD_PROD[l.producto]||l.producto:null,l.sentido?LEAD_SE
 const paises=Array.isArray(l.paises)?l.paises.join(', '):(l.paises||'');
 if(mueve||paises)L.push(fila('Mueve',[mueve,paises?'con '+paises:''].filter(Boolean).join(' ')));
 L.push(fila('Por qué llamar',l.motivo||'Lead nuevo'));
+if(l.intentos||l.interes){const it=[l.intentos?`${l.intentos} intento${l.intentos===1?'':'s'} sin localizar`:null,l.interes?'Interés: '+l.interes:null,l.volver?'te tocaba volver el '+fechaCorta(l.volver):null].filter(Boolean).join(' · ');L.push(fila('Seguimiento',it));}
 if(corto)return L;
 const sn=l.senal;if(sn&&(sn.tipo||sn.fuente)){const u=urlSegura(sn.url);const t=[LEAD_SENAL[sn.tipo]||sn.tipo||'',sn.fecha?'('+sn.fecha+')':''].filter(Boolean).join(' ');
 L.push(fila('Señal',t,sn.fuente?' · ':'',sn.fuente?(u?h('a',{href:u,target:'_blank',rel:'noopener'},sn.fuente):sn.fuente):null));}
@@ -2689,7 +2690,8 @@ if(ext)L.push(fila('Dónde y tamaño',ext));
 const ct=l.contacto?.nombre?`${l.contacto.nombre}${l.contacto.cargo?', '+l.contacto.cargo:''}`:null;
 if(ct)L.push(fila('Contacto',ct));
 const w=l.web?limpiarWeb(l.web):null;const wu=w?urlSegura(/^https?:/.test(w)?w:'https://'+w):null;
-const xs=[wu?h('a',{href:wu,target:'_blank',rel:'noopener'},'Web'):null,l.email?h('a',{href:'mailto:'+l.email},l.email):null].filter(Boolean);
+const liq=l.contacto?.nombre?`${l.contacto.nombre} ${l.nombreCorto||l.nombre}`:`${l.nombreCorto||l.nombre} logística compras`;
+const xs=[h('a',{href:'https://www.linkedin.com/search/results/people/?keywords='+encodeURIComponent(liq),target:'_blank',rel:'noopener'},l.contacto?.nombre?'LinkedIn de '+l.contacto.nombre:'LinkedIn: responsable de logística'),wu?h('a',{href:wu,target:'_blank',rel:'noopener'},'Web'):null,l.email?h('a',{href:'mailto:'+l.email},l.email):null].filter(Boolean);
 if(xs.length)L.push(h('div',{class:'item-x',style:'margin-top:3px'},...xs.flatMap((x,i)=>i?[' · ',x]:[x])));
 return L;}
 function hacerLista(){const H=hoy(),cfg=S.config||{};const dd=Number(cfg.diasDormido)||45;const nL=cfg.llamadasDia!=null?Number(cfg.llamadasDia):10;
@@ -2707,7 +2709,7 @@ venc.sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));proximos.sort((
 const visitas=(S.plan?.items||[]).filter(i=>i.tipo==='visita'&&!i.hecho&&!i.cancelada&&i.dia&&i.dia<=H);
 let hechas=[];try{hechas=JSON.parse(localStorage.getItem('ac.hacerHoy.'+H)||'[]');}catch{}
 const hechasHoy=new Set(hechas);
-const leads=leadsVisibles().sort((a,b)=>(b.confianza||0)-(a.confianza||0));
+const leads=leadsVisibles().sort((a,b)=>(b.volver?1:0)-(a.volver?1:0)||(b.confianza||0)-(a.confianza||0));
 const llamados=hechas.filter(x=>x[0]==='l').length;
 const hoyLeads=leads.filter(l=>!hechasHoy.has('l'+l.id)).slice(0,Math.max(0,nL-llamados));
 return {H,venc,proximos,dorm,comp,proy,visitas,hoyLeads,nL,llamados,totalLeads:leads.length,hechasHoy};}
@@ -2722,7 +2724,7 @@ if(prox.value)patch.seguimientos=[...(cur.seguimientos||[]),{id:nid(),fecha:prox
 guardar(a.id,patch,true);hacerMarcar('c'+a.id);toast('Llamada guardada');}}],{ancho:1});}
 function telPrincipal(a){const t=a.telefono||(a.contactos||[]).map(c=>c.telefono).find(Boolean);return t?telEl(t):null;}
 function hacerFilaCuenta(a,txt,extra){return h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('button',{class:'lnk-n',type:'button',onclick:()=>abrirFicha(a.id)},a.nombre),h('span',{class:'badge'},ESTADO_TXT[a.estado]||'')),
-h('div',{class:'item-x'},txt),h('div',{class:'item-acc'},telPrincipal(a),h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoLlamada(a)},'Registrar llamada'),extra||null)));}
+h('div',{class:'item-x'},txt),h('div',{class:'item-acc'},telPrincipal(a),h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoLlamada(a)},'Registrar llamada'),h('a',{class:'btn ghost mini',href:'https://www.linkedin.com/search/results/people/?keywords='+encodeURIComponent(((a.contactos||[]).find(c=>c.nombre)?.nombre||'')+' '+a.nombre),target:'_blank',rel:'noopener'},'LinkedIn'),extra||null)));}
 function hacerSeccion(titulo,nota,filas,vacio){return h('section',{class:'caja',style:'margin-bottom:14px'},h('h2',{class:'h2s'},titulo),nota?h('p',{class:'nota',style:'margin:0 0 8px'},nota):null,filas.length?h('ul',{class:'items'},filas):h('p',{class:'nota'},vacio||'Nada por aquí.'));}
 function hacerSemana(L,dorm){const dias=diasSemana().filter(d=>d>=L.H);const out=[];
 const items=S.plan?.items||[];const nL=L.nL;
@@ -2757,12 +2759,40 @@ out.push(h('div',{class:'plan-resumen'},h('span',null,total?`Tienes ${total} cos
 out.push(hacerSeccion('Vence hoy o está atrasado','Seguimientos y cotizaciones sin respuesta.',L.venc.map(v=>{const atras=diasEntre(v.fecha,L.H);return hacerFilaCuenta(v.a,`${v.txt}${atras>0?` · hace ${atras} día${atras===1?'':'s'}`:''}`,h('button',{class:'btn ok mini',type:'button',onclick:()=>{const cur=S.cuentas.get(v.a.id)||v.a;if(v.k==='seg')guardar(v.a.id,{seguimientos:(cur.seguimientos||[]).map(s=>s.id===v.ref?{...s,hecho:true}:s)},true);else guardar(v.a.id,{cotizaciones:(cur.cotizaciones||[]).map(c=>c.id===v.ref?{...c,seguimientoHecho:true}:c)},true);toast('Hecho');}},'Hecho'));}),'Todo al día.'));
 if(L.visitas.length)out.push(hacerSeccion('Visitas de hoy',null,L.visitas.map(i=>filaItem(i,diasSemana()))));
 out.push(hacerSeccion(`Llama hoy a estos leads (${L.hoyLeads.length})`,`Objetivo mínimo: ${L.nL} al día, los mejores por confianza. Hay ${L.totalLeads} leads nuevos sin validar.`,L.hoyLeads.map(l=>h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('b',null,l.nombre),h('span',{class:'badge'},(l.confianza||0)+' %'),l.provincia?h('span',{class:'nota'},' '+l.provincia):null),
-...leadInfo(l),h('div',{class:'item-acc'},l.telefono?telEl(l.telefono,l.telefonoFuente):h('span',{class:'nota'},'Sin teléfono publicado'),h('button',{class:'btn ok mini',type:'button',onclick:()=>{validarTiene(l.id);hacerMarcar('l'+l.id);}},'Tiene'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>{dialogoNoTiene(l.id);hacerMarcar('l'+l.id);}},'No tiene'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>hacerMarcar('l'+l.id)},'Ya llamado'))))),'No hay leads nuevos. Pídelos en Más → Pedir leads.'));
+...leadInfo(l),h('div',{class:'item-acc'},l.telefono?telEl(l.telefono,l.telefonoFuente):h('span',{class:'nota'},'Sin teléfono publicado'),h('button',{class:'btn ok mini',type:'button',onclick:()=>{validarTiene(l.id);hacerMarcar('l'+l.id);}},'Tiene'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>{dialogoNoTiene(l.id);hacerMarcar('l'+l.id);}},'No tiene'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoNoLocalizado(l.id)},'No localizado'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoInteres(l.id)},'Han contestado'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>hacerMarcar('l'+l.id)},'Ya llamado'))))),'No hay leads nuevos. Pídelos en Más → Pedir leads.'));
 out.push(hacerSeccion('Clientes sin hablar hace tiempo',`Más de ${dd} días sin contacto (primero los de más volumen).`,dorm.slice(0,8).map(x=>hacerFilaCuenta(x.a,x.n>900?'No hay ningún contacto registrado':`Llevas ${x.n} días sin hablar`)),'Ninguno. Estás al día.'));
 if(comp.length)out.push(hacerSeccion('Trabajan con la competencia','Más de 30 días: vuelve a intentarlo.',comp.slice(0,5).map(x=>hacerFilaCuenta(x.a,`Trabaja con ${x.a.transitario||'otro transitario'} · ${x.n>900?'sin contacto registrado':x.n+' días sin hablar'}`))));
 if(proy.length)out.push(hacerSeccion('Clientes de proyectos','Pregunta por proyectos nuevos.',proy.slice(0,5).map(x=>hacerFilaCuenta(x.a,x.n>900?'Sin contacto registrado':`${x.n} días sin hablar`))));
 if(L.proximos.length)out.push(hacerSeccion('Licitaciones y renovaciones próximas','Con 6 semanas de margen.',L.proximos.slice(0,6).map(p=>hacerFilaCuenta(p.a,`${p.txt} (en ${p.d} día${p.d===1?'':'s'})`))));
 rc(cont,out);badgeHacer();}
+</script>
+<script>
+/* js/resultado.js · resultado rápido de la llamada a un lead */
+function fechaMas(d){return sumarDias(hoy(),d);}
+function chipsFecha(opts,ini,onSel){let v=ini;const inp=h('input',{class:'in',type:'date',value:fechaMas(ini)});const box=h('div',{class:'fila-btns',style:'flex-wrap:wrap'});
+const pintar=()=>rc(box,opts.map(([t,d])=>h('button',{class:'btn mini '+(v===d?'ok':'ghost'),type:'button',onclick:()=>{v=d;inp.value=fechaMas(d);pintar();onSel&&onSel(inp.value);}},t)));pintar();
+inp.addEventListener('change',()=>{v=null;pintar();onSel&&onSel(inp.value);});return {box,inp};}
+function dialogoNoLocalizado(id){const l=S.leads.get(id);if(!l)return;
+const nota=h('input',{class:'in',placeholder:'Nota (opcional): ej. «está de viaje», «me pasan con otra persona»'});
+const f=chipsFecha([['Mañana',1],['3 días',3],['1 semana',7],['2 semanas',14],['1 mes',30]],3);
+abrirDialogo('No lo he localizado · '+l.nombre,h('div',{class:'campos'},h('p',{class:'full nota',style:'margin:0'},'Se apunta el intento y el lead desaparece de la lista hasta la fecha que elijas. Ese día volverá el primero.'),
+h('div',{class:'full'},h('span',{class:'nota'},'Volver a llamar en'),f.box),h('label',{class:'campo full'},h('span',null,'O elige fecha'),f.inp),h('label',{class:'campo full'},h('span',null,'Nota'),nota)),
+[{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:async()=>{const n=(l.intentos||0)+1;
+await guardarDoc('leads',id,{volver:f.inp.value||fechaMas(3),intentos:n,llamadas:[...(l.llamadas||[]),{fecha:hoy(),res:'no_localizado',nota:nota.value.trim()||null}]},true);
+hacerMarcar('l'+id);toast(`Apuntado. Volverás a llamar a «${l.nombre}» el ${fechaCorta(f.inp.value||fechaMas(3))}`);}}]);}
+function dialogoInteres(id){const l=S.leads.get(id);if(!l)return;let ni='alto';
+const nota=h('textarea',{class:'in',rows:2,placeholder:'Qué os habéis dicho (opcional)'});
+const f=chipsFecha([['1 semana',7],['2 semanas',14],['1 mes',30],['3 meses',90]],7);
+const ayuda=h('p',{class:'nota full',style:'margin:0'});
+const info={alto:'Pasa a My Accounts como contactado y te apunta un seguimiento en la fecha elegida.',medio:'Pasa a My Accounts como contactado y te apunta un seguimiento más tarde.',ninguno:'Se queda como lead, desaparece de tu lista y vuelve a salir en la fecha elegida.'};
+const segs=h('div',{class:'full'});
+const pintar=()=>{rc(segs,segmento([['alto','Interesados'],['medio','Interés medio'],['ninguno','Ahora no']],ni,v=>{ni=v;const d=v==='alto'?7:v==='medio'?21:90;f.inp.value=fechaMas(d);pintar();},'Interés'));rc(ayuda,[info[ni]]);};pintar();
+abrirDialogo('Han contestado · '+l.nombre,h('div',{class:'campos'},segs,ayuda,h('div',{class:'full'},h('span',{class:'nota'},ni==='ninguno'?'Volver a llamar en':'Seguimiento en'),f.box),h('label',{class:'campo full'},h('span',null,'Fecha'),f.inp),h('label',{class:'campo full'},h('span',null,'Nota'),nota)),
+[{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:async()=>{const d=f.inp.value||fechaMas(14);const txt=nota.value.trim();const et={alto:'alto',medio:'medio',ninguno:'ahora no'}[ni];
+if(ni==='ninguno'){await guardarDoc('leads',id,{volver:d,interes:'sin interés ahora',llamadas:[...(l.llamadas||[]),{fecha:hoy(),res:'sin_interes',nota:txt||null}]},true);hacerMarcar('l'+id);toast(`«${l.nombre}»: sin interés ahora. Volverá el ${fechaCorta(d)}`);return;}
+try{const cid=await leadACuenta(l,'contactado');await guardarDoc('leads',id,{estado:'tiene',validado:ahora(),cuentaId:cid,interes:et},true);marcarPlanHecho({leadId:id});
+const cur=S.cuentas.get(cid);if(cur)guardar(cid,{historial:[...(cur.historial||[]),entrada(`Llamada: interés ${et}.${txt?' '+txt:''}`,'llamada')],seguimientos:[...(cur.seguimientos||[]),{id:nid(),fecha:d,texto:ni==='alto'?'Interesados: enviar propuesta o volver a hablar':'Interés medio: volver a hablar',hecho:false,origen:'manual'}]},true);
+hacerMarcar('l'+id);toast(`«${l.nombre}» pasa a My Accounts (interés ${et})`,{txt:'Abrir ficha',fn:()=>abrirFicha(cid)});}catch{toast('No se ha podido guardar.');}}}]);}
 </script>
 <script>
 /* js/ruta.js · optimizar la ruta de un día */
