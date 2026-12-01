@@ -2944,7 +2944,7 @@ const salida=h('input',{class:'in',value:S.config.salida||'Bilbao',placeholder:'
 const hora=h('select',{class:'in'},[['08:00',480],['08:30',510],['09:00',540],['09:30',570]].map(([t,m])=>h('option',{value:m,selected:t==='08:30'},'Salgo a las '+t)));
 const busc=h('input',{class:'in',placeholder:'Escribe la empresa que vas a ver…',autocomplete:'off'});
 const sug=h('div'),chips=h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px'}),res=h('div'),segN=h('div',{class:'full'});let prop=null;
-const get=a=>a.k==='c'?S.cuentas.get(a.id):S.leads.get(a.id);const durs=new Map();const durQ=q=>durs.get(q.k+q.o.id)||visDef();
+const get=a=>a.k==='c'?S.cuentas.get(a.id):S.leads.get(a.id);const excl=new Set();let sust=[],notaSust='';const durs=new Map();const durQ=q=>durs.get(q.k+q.o.id)||visDef();
 function iniSalida(){const f=fold(salida.value.trim());const hits=g.idx.get(f);if(hits&&hits.length)return hits[0];const k=Object.keys(CAPITALES).find(c=>fold(CAPITALES[c]).startsWith(f));return k&&g.cap[k]||null;}
 function pintaChips(){rc(chips,anclas.map(a=>{const o=get(a);return o?h('span',{class:'badge b-ok',style:'padding:6px 10px'},o.nombre+' ',h('button',{class:'ib',type:'button','aria-label':'Quitar '+o.nombre,style:'margin-left:4px',onclick:()=>{anclas=anclas.filter(x=>x!==a);pintaChips();calcular();}},ic('x'))):null;}));}
 function buscar(){const q=fold(busc.value.trim());if(q.length<2){rc(sug,[]);return;}
@@ -2953,19 +2953,21 @@ rc(sug,pool.length?pool.map(x=>h('button',{type:'button',class:'btn ghost mini',
 function tiempoRuta(r,ini,fd){fd=fd||(()=>visDef());let t=0,p=ini;for(const q of r){t+=km(p,q.u)*RUTA_FACTOR/VIS_VEL*60+fd(q);p=q.u;}return t+km(p,ini)*RUTA_FACTOR/VIS_VEL*60;}
 function calcular(){const ini=iniSalida();prop=null;
 if(!ini){rc(res,h('p',{class:'nota'},'No encuentro ese municipio de salida. Escribe uno de tu zona, por ejemplo Bilbao o Burgos.'));return;}
-const stops=[],sinUb=[];for(const a of anclas){const o=get(a);if(!o)continue;const u=ubicar(o);if(!u){sinUb.push(o.nombre);continue;}stops.push({k:a.k,o,u,fija:true});}
+const stops=[],sinUb=[];for(const a of anclas){if(excl.has(a.k+a.id))continue;const o=get(a);if(!o)continue;const u=ubicar(o);if(!u){sinUb.push(o.nombre);continue;}stops.push({k:a.k,o,u,fija:true});}
 const usados=new Set(stops.map(x=>x.k+x.o.id));
 const ya=new Set((S.plan?.items||[]).filter(i=>i.tipo==='visita'&&!i.hecho&&!i.cancelada&&i.cuentaId).map(i=>i.cuentaId));
-const cand=[];for(const a of mias()){if(a.estado==='perdido'||ya.has(a.id)||usados.has('c'+a.id))continue;
+const cand=[];for(const a of mias()){if(a.estado==='perdido'||ya.has(a.id)||usados.has('c'+a.id)||excl.has('c'+a.id))continue;
 const vis=(a.historial||[]).filter(e=>e.tipo==='visita').map(e=>e.fecha).sort().pop();if(vis&&diasEntre(String(vis).slice(0,10),H)<14)continue;
 const u=ubicar(a);if(!u)continue;const p=visitaPuntuar(a,ini,H);cand.push({k:'c',o:a,u,sc:p.sc,why:p.why.join(' · ')});}
-for(const l of leadsVisibles()){if(usados.has('l'+l.id))continue;const u=ubicar(l);if(!u)continue;cand.push({k:'l',o:l,u,sc:45+(l.confianza||0)*0.5,why:l.motivo||'Lead nuevo'});}
+for(const l of leadsVisibles()){if(usados.has('l'+l.id)||excl.has('l'+l.id))continue;const u=ubicar(l);if(!u)continue;cand.push({k:'l',o:l,u,sc:45+(l.confianza||0)*0.5,why:l.motivo||'Lead nuevo'});}
 let route=stops.length>1?rutaOrdenar(stops,ini,true):stops.slice();const maxN=cuantas||8;
 const insertar=(r,c)=>{let best=null;for(let i=0;i<=r.length;i++){const x=r.slice(0,i).concat([c],r.slice(i));const d=rutaCoste(x,ini,true);if(!best||d<best.d)best={r:x,d};}return best;};
 while(route.length<maxN){const cur=route.length?rutaCoste(route,ini,true):0;let mejor=null;
 for(const c of cand){if(route.includes(c))continue;const ins=insertar(route,c);const extra=(ins.d-cur)*RUTA_FACTOR;if(route.length&&extra>60)continue;if(!route.length&&km(ini,c.u)*RUTA_FACTOR>120)continue;const val=c.sc-extra*0.6;if(!mejor||val>mejor.val)mejor={c,ins,val};}
 if(!mejor)break;if(!cuantas&&tiempoRuta(mejor.ins.r,ini,durQ)>VIS_JORNADA)break;route=mejor.ins.r;mejor.c.sug=true;}
 prop={ini,route,sinUb,marc:new Set(route.filter(x=>!x.fija).map(x=>x.k+x.o.id)),vacio:!route.length};pintar();}
+function noPuede(q,hora){const antes=new Set(prop.route.map(x=>x.k+x.o.id));const key=q.k+q.o.id;excl.add(key);sust.push({n:q.o.nombre,k:key});calcular();
+const nuevos=prop.route.filter(x=>!antes.has(x.k+x.o.id)).map(x=>x.o.nombre);notaSust=`«${q.o.nombre}» no puede${hora?' a las '+hora:''}. Te propongo en su lugar: ${nuevos.length?nuevos.join(', '):'nada cercano, prueba con otro día'}.`;pintar();}
 function pintar(){const {ini,route,sinUb,marc}=prop;
 if(!route.length){rc(res,[h('p',{class:'nota'},'No he encontrado visitas cerca de '+ini.n+'. Añade alguna empresa que vayas a ver o cambia el punto de salida.'),sinUb.length?h('p',{class:'nota'},'Sin ciudad en su ficha, no puedo colocarlas: '+sinUb.join(', ')):null]);return;}
 const act=route.filter(x=>x.fija||marc.has(x.k+x.o.id));const h0=Number(hora.value);let p=ini,t=h0,kmT=0,driveT=0;
@@ -2974,17 +2976,17 @@ const o=q.o;const chk=q.fija?null:h('input',{type:'checkbox',class:'chk','aria-l
 const tag=q.fija?h('span',{class:'badge b-ok'},'La que has elegido'):q.k==='c'?h('span',{class:'badge'},'Cliente tuyo'):h('span',{class:'badge b-claude'},'Lead');
 return h('li',{style:'display:flex;gap:10px;align-items:flex-start;padding:10px 0;list-style:none;border-top:1px solid var(--rule2);'+(on?'':'opacity:.45')},chk||h('span',{style:'width:22px;flex:none'}),
 h('div',{class:'cn',style:'min-width:0'},h('div',null,h('b',null,(on?(act.indexOf(q)+1)+'. ':'')+o.nombre),' ',tag),h('div',{class:'nota'},(o.ciudad||q.u.n)+(q.u.aprox?' (aprox.)':'')+(on?' · llegas sobre las '+llegada:'')+(q.why?' · '+q.why:'')),on?h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:4px;font-size:13.5px'},'Estaré',h('select',{class:'mini','aria-label':'Cuánto tiempo estaré',onchange:e=>{durs.set(q.k+o.id,+e.target.value);pintar();}},optsDur(durQ(q)))):null,h('div',{class:'nota'},on?`Viaje: ${Math.round(dKm)} km · ${Math.round(dKm/VIS_VEL*60)} min en coche ${p0===ini?'desde '+ini.n:'desde la anterior'}`:''),
-on?h('details',{style:'margin-top:4px'},h('summary',{style:'cursor:pointer;font-weight:650;font-size:13.5px'},'Qué proponerle'),h('ul',{style:'margin:4px 0 0 16px;padding:0;font-size:13.5px'},propuestaVisita(o,q.k).map(x=>h('li',{style:'margin:2px 0'},x)))):null));});
+on?h('button',{class:'btn ghost mini',type:'button',style:'margin-top:6px',onclick:()=>noPuede(q,llegada)},'No puede ese día o a esa hora'):null,on?h('details',{style:'margin-top:4px'},h('summary',{style:'cursor:pointer;font-weight:650;font-size:13.5px'},'Qué proponerle'),h('ul',{style:'margin:4px 0 0 16px;padding:0;font-size:13.5px'},propuestaVisita(o,q.k).map(x=>h('li',{style:'margin:2px 0'},x)))):null));});
 const vuelta=km(p,ini)*RUTA_FACTOR;kmT+=vuelta;driveT+=vuelta/VIS_VEL*60;t+=vuelta/VIS_VEL*60;
 const nSug=act.filter(x=>!x.fija).length,nEl=act.filter(x=>x.fija).length;const largo=(t-h0)>VIS_JORNADA+30;
-rc(res,[h('div',{style:'background:var(--brand-soft);border-radius:14px;padding:12px 14px;margin:10px 0'},h('b',{style:'font-size:16px'},`Te recomiendo ${act.length} visita${act.length===1?'':'s'} este día`),
+rc(res,[notaSust?h('div',{style:'background:#fff4d6;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:14px'},notaSust):null,h('div',{style:'background:var(--brand-soft);border-radius:14px;padding:12px 14px;margin:10px 0'},h('b',{style:'font-size:16px'},`Te recomiendo ${act.length} visita${act.length===1?'':'s'} este día`),
 h('div',{class:'nota',style:'margin-top:2px'},(nEl?`${nEl} elegida${nEl===1?'':'s'} por ti`:'ninguna elegida por ti')+(nSug?` + ${nSug} sugerida${nSug===1?'':'s'} de paso (clientes y leads)`:'')),
 h('div',{style:'margin-top:6px;font-size:14px'},`Sales de ${ini.n} a las ${fmtHora(h0)}, unos ${Math.round(kmT)} km y ${Math.floor(driveT/60)} h ${Math.round(driveT%60)} min de coche. Vuelves sobre las ${fmtHora(t)} (sin contar la comida).`),
 largo?h('div',{class:'nota',style:'margin-top:4px;color:var(--rojo,#b3261e)'},'Es un día largo. Quita alguna sugerida o cambia de día algunas de las elegidas.'):null),
-h('ul',{class:'cerca',style:'padding:0;margin:0'},filas),sinUb.length?h('p',{class:'nota'},'Sin ciudad en su ficha, no entran en la ruta: '+sinUb.join(', ')):null,
+h('ul',{class:'cerca',style:'padding:0;margin:0'},filas),sust.length?h('div',{class:'nota',style:'margin-top:8px'},'No pueden: ',sust.map(x=>h('span',null,x.n+' ',h('button',{class:'lnk-n',type:'button',onclick:()=>{excl.delete(x.k);sust=sust.filter(y=>y!==x);notaSust='';calcular();}},'(volver a incluir)'),' '))):null,sinUb.length?h('p',{class:'nota'},'Sin ciudad en su ficha, no entran en la ruta: '+sinUb.join(', ')):null,
 h('p',{class:'nota'},'Tiempos aproximados: 30 min por visita (puedes cambiarlo en cada una) y 65 km/h de media (+30 % de distancia por carretera). Los contenedores y las ofertas son sugerencias para confirmar con el cliente.')]);}
 const pintaSeg=()=>rc(segN,[h('span',{class:'nota'},'Cuántas visitas'),segmento([['0','Recomendadas'],['4','4'],['5','5'],['6','6'],['8','8']],String(cuantas),v=>{cuantas=+v;calcular();},'Visitas')]);
-pintaSeg();salida.addEventListener('input',calcular);hora.addEventListener('change',()=>{if(prop)pintar();});busc.addEventListener('input',buscar);
+pintaSeg();salida.addEventListener('input',()=>{notaSust='';calcular();});hora.addEventListener('change',()=>{if(prop)pintar();});busc.addEventListener('input',buscar);
 const nodo=h('div',{class:'campos'},h('p',{class:'full nota',style:'margin:0'},'Dime a quién vas a ver. Te digo cuántas visitas te recomiendo ese día, en qué orden ir y qué proponerle a cada uno. Después te sugiero clientes tuyos y leads que te quedan de paso.'),
 h('label',{class:'campo full'},h('span',null,'Día'),dia),h('label',{class:'campo full'},h('span',null,'Sales desde'),salida),h('label',{class:'campo full'},h('span',null,'Hora de salida'),hora),
 h('div',{class:'full'},h('span',{class:'nota'},'A quién voy a ver (una o varias)'),busc,sug,chips),segN,h('div',{class:'full'},res));
@@ -3401,7 +3403,7 @@ const _render=render;
 render=function(){_render();try{pintarHero();pintarBarras();}catch(e){console.warn(e);}};
 
 /* ---------- menú «Más» ---------- */
-const APP_V='1.16.0';
+const APP_V='1.17.0';
 async function actualizarApp(){toast('Buscando la última versión…');try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();}catch{}try{for(const k of await caches.keys())if(k.startsWith('ac-'))await caches.delete(k);}catch{}
 location.replace(location.pathname+'?v='+Date.now()+location.hash);}
 function abrirMas(){const m=$('#mas');const n=$('#n-bloq')?.textContent||'0';
