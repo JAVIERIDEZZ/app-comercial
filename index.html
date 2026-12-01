@@ -2195,7 +2195,7 @@ function renderPlan(){const cont=$('#plan-cuerpo');if(!cont)return;
       ...Object.entries(items.reduce((m,i)=>{m[i.tipo]=(m[i.tipo]||0)+1;return m;},{})).map(([t,n])=>h('span',{class:'badge'},`${TIPO_ITEM[t]||t}: ${n}`))));
     out.push(h('div',{class:'semana'},dias.map((d,i)=>{const its=items.filter(x=>x.dia===d);const f=fuera.has(d);
       return h('section',{class:'dia'+(d===H?' es-hoy':'')+(f?' fuera':'')},h('h3',null,DIAS[i],h('small',null,' '+fechaCorta(d)),f?h('span',{class:'badge'},'Fuera'):null),
-        its.length?h('ul',{class:'items'},its.map(x=>filaItem(x,dias))):h('p',{class:'nota'},f?'Estás fuera.':'Libre.'));})));
+        rutaBoton(d,its),its.length?h('ul',{class:'items'},its.map(x=>filaItem(x,dias))):h('p',{class:'nota'},f?'Estás fuera.':'Libre.'));})));
     const sin=items.filter(i=>!i.dia);if(sin.length)out.push(h('section',{class:'dia sin'},h('h3',null,'Sin día'),h('ul',{class:'items'},sin.map(x=>filaItem(x,dias)))));}
   else if(S.cuentas.size||S.leads.size)out.push(h('p',{class:'cargando'},'Preparando tu plan…'));
   rc(cont,out);}
@@ -2628,6 +2628,45 @@ function dialogoAjustes(){const c={...CONFIG_DEF,...S.config};let modo=c.modo;
         pausaBusqueda:pv!=='no',pausaHasta:pv==='semana'?sumarDias(lunesDe(),7):null});toast('Ajustes guardados');}}],{ancho:1});}
 function estadoPausa(){const c=S.config;if(!c.pausaBusqueda)return null;if(c.pausaHasta&&c.pausaHasta<=hoy())return null;return c.pausaHasta?'hasta el '+fechaCorta(c.pausaHasta):'hasta que la reactives';}
 
+</script>
+<script>
+/* js/ruta.js · optimizar la ruta de un día */
+const RUTA_FACTOR=1.3;
+function rutaPuntos(its){const out=[],sin=[];for(const i of its){if(i.hecho||i.cancelada)continue;const o=i.cuentaId?S.cuentas.get(i.cuentaId):i.leadId?S.leads.get(i.leadId):null;if(!o)continue;const u=S.geo?ubicar(o):null;if(u)out.push({item:i,obj:o,u});else sin.push(i);}return {out,sin};}
+function rutaBoton(d,its){const n=its.filter(i=>!i.hecho&&!i.cancelada&&(i.cuentaId||i.leadId)).length;if(n<2)return null;
+return h('div',{class:'fila-btns',style:'margin:2px 0 6px'},h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoRuta(d)},'Optimizar ruta'));}
+function rutaCoste(ord,ini,vuelta){let t=0,p=ini;for(const q of ord){t+=km(p,q.u);p=q.u;}if(vuelta)t+=km(p,ini);return t;}
+function rutaOrdenar(pts,ini,vuelta){const n=pts.length;if(n<2)return pts.slice();
+if(n<=8){let mejor=null,mc=Infinity;const perm=(a,k)=>{if(k===a.length){const c=rutaCoste(a,ini,vuelta);if(c<mc){mc=c;mejor=a.slice();}return;}for(let i=k;i<a.length;i++){[a[k],a[i]]=[a[i],a[k]];perm(a,k+1);[a[k],a[i]]=[a[i],a[k]];}};perm(pts.slice(),0);return mejor;}
+let ord=[],rest=pts.slice(),p=ini;while(rest.length){let bi=0,bd=Infinity;rest.forEach((q,i)=>{const dd=km(p,q.u);if(dd<bd){bd=dd;bi=i;}});const q=rest.splice(bi,1)[0];ord.push(q);p=q.u;}
+let mejora=true,c=rutaCoste(ord,ini,vuelta);while(mejora){mejora=false;for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++){const cand=ord.slice(0,i).concat(ord.slice(i,j+1).reverse(),ord.slice(j+1));const cc=rutaCoste(cand,ini,vuelta);if(cc<c-1e-9){ord=cand;c=cc;mejora=true;}}}return ord;}
+function rutaTexto(p){const o=p.obj;const dir=o.direccion||o.dir||'';return [dir,o.ciudad||'',o.provincia||'','España'].filter(Boolean).join(', ');}
+function dialogoRuta(dia){cargarGeo().then(g=>{if(!g){toast('No se ha podido cargar el mapa');return;}
+const its=(S.plan?.items||[]).filter(i=>i.dia===dia);const {out:pts,sin}=rutaPuntos(its);
+if(pts.length<2){toast('Necesito al menos 2 paradas con ciudad para ordenar la ruta');return;}
+const pc=Object.keys(CAPITALES);const porDef=S.config.salida||'';
+const salida=h('input',{class:'in',value:porDef||'Vitoria-Gasteiz',placeholder:'Municipio de salida','aria-label':'Municipio de salida'});
+const vuelta=h('input',{type:'checkbox',checked:S.config.rutaVuelta!==false});
+const cuerpo=h('div',null),aviso=h('p',{class:'nota'}),lnk=h('div',{class:'fila-btns'});
+let actual=null;
+function ubicarSalida(){const f=fold(salida.value.trim());const hits=g.idx.get(f);if(hits&&hits.length)return hits[0];const alt=g.idx.get(fold(CAPITALES[pc.find(c=>fold(CAPITALES[c]).startsWith(f))]||''));return alt&&alt[0]||null;}
+function calcular(){const ini=ubicarSalida();if(!ini){rc(cuerpo,[h('p',{class:'nota'},'No encuentro ese municipio. Escribe uno de tu zona, por ejemplo Bilbao o Burgos.')]);rc(lnk,[]);actual=null;return;}
+const v=vuelta.checked;const antes=rutaCoste(pts,ini,v);const ord=rutaOrdenar(pts,ini,v);const ahora=rutaCoste(ord,ini,v);actual={ord,ini,v};
+let p=ini;const filas=ord.map((q,i)=>{const d=km(p,q.u);p=q.u;return h('li',null,h('span',{class:'km'},(d<1?'mismo municipio':'+'+Math.round(d*RUTA_FACTOR)+' km')),h('div',{class:'cn'},h('b',null,(i+1)+'. '+(q.obj.nombre||'')),h('span',{class:'nota'},' '+(q.obj.ciudad||q.u.n)+(q.u.aprox?' (aprox.)':''))));});
+const volv=v?h('li',null,h('span',{class:'km'},'+'+Math.round(km(p,ini)*RUTA_FACTOR)+' km'),h('div',{class:'cn'},h('b',null,'Vuelta a '+ini.n))):null;
+const tot=Math.round(ahora*RUTA_FACTOR),orig=Math.round(antes*RUTA_FACTOR);
+rc(cuerpo,[h('p',null,h('b',null,'Total aprox.: '+tot+' km'),orig>tot+2?` (con el orden actual serían unos ${orig} km)`:''),h('ul',{class:'cerca'},filas,volv)]);
+const T=ord.map(rutaTexto);const O=ini.n+', '+ini.p+', España';
+const dest=v?O:T[T.length-1];const way=v?T:T.slice(0,-1);
+const g1='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(O)+'&destination='+encodeURIComponent(dest)+(way.length?'&waypoints='+way.slice(0,9).map(encodeURIComponent).join('%7C'):'');
+const a1='https://maps.apple.com/?dirflg=d&saddr='+encodeURIComponent(O)+'&daddr='+encodeURIComponent(T[0]);
+rc(lnk,[h('a',{class:'btn ghost mini',href:g1,target:'_blank',rel:'noopener'},'Abrir en Google Maps'),h('a',{class:'btn ghost mini',href:a1,target:'_blank',rel:'noopener'},'Apple Maps (1.ª parada)')]);
+rc(aviso,['Distancias aproximadas entre municipios, con un 30 % añadido por carretera. Google Maps recibe todas las paradas (hasta 9 intermedias); Apple Maps solo admite una parada por enlace.'+(sin.length?` Sin ciudad, fuera de la ruta: ${sin.map(i=>i.nombre).join(', ')}.`:'')]);}
+salida.addEventListener('input',calcular);vuelta.addEventListener('change',calcular);calcular();
+abrirDialogo('Optimizar ruta',h('div',null,h('label',{class:'campo'},h('span',null,'Salgo de'),salida),h('label',{class:'check'},vuelta,h('span',null,'Vuelvo al punto de salida')),cuerpo,lnk,aviso),
+[{txt:'Cerrar',clase:'ghost'},{txt:'Aplicar este orden',clase:'rojo',fn:()=>{if(!actual)return false;const ids=actual.ord.map(q=>q.item.id);
+actualizarItems(items=>{const pos=[];items.forEach((x,i)=>{if(x.dia===dia&&ids.includes(x.id))pos.push(i);});const nuevos=ids.map(id=>items.find(x=>x.id===id));pos.forEach((p,k)=>{items[p]=nuevos[k];});});
+guardarConfig({salida:salida.value.trim(),rutaVuelta:vuelta.checked});toast('Plan ordenado');}}],{ancho:1});});}
 </script>
 <script>
 /* js/mercado.js */
