@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>App del comercial</title>
+<title>Meiyo</title>
 <meta name="description" content="Leads, cuentas, plan y mercado del comercial de transporte internacional.">
 <meta name="theme-color" content="#f1f4f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Comercial">
+<meta name="apple-mobile-web-app-title" content="Meiyo">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
@@ -750,7 +750,7 @@ tr.bloq .nombre .ic{width:16px;height:16px}
 <body>
 <div class="app">
 <aside class="side" aria-label="Menú principal">
-  <div class="side-brand"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="16.5" width="10" height="8" rx="1.8" fill="#fff"/><rect x="17" y="16.5" width="10" height="8" rx="1.8" fill="#fff" fill-opacity=".72"/><rect x="11" y="6.5" width="10" height="8" rx="1.8" fill="#fff" fill-opacity=".9"/><path d="M4 27.5h24" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/></svg></span><div><b>App del comercial</b><small>País Vasco · Cantabria · Castilla y León</small></div></div>
+  <div class="side-brand"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="16.5" width="10" height="8" rx="1.8" fill="#fff"/><rect x="17" y="16.5" width="10" height="8" rx="1.8" fill="#fff" fill-opacity=".72"/><rect x="11" y="6.5" width="10" height="8" rx="1.8" fill="#fff" fill-opacity=".9"/><path d="M4 27.5h24" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/></svg></span><div><b>Meiyo</b><small>País Vasco · Cantabria · Castilla y León</small></div></div>
   <nav aria-label="Secciones">
     <a href="#plan" id="tab-plan"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span>Hoy</a>
     <a href="#hacer" id="tab-hacer"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6.5h10.5M9 12h10.5M9 17.5h10.5"/><path d="M3.8 6.3l1.4 1.4 2.4-2.6M3.8 11.8l1.4 1.4 2.4-2.6M3.8 17.3l1.4 1.4 2.4-2.6"/></svg></span>Hacer <b id="n-hacer">0</b></a>
@@ -1608,7 +1608,7 @@ async function rellenar(ids){if(!S.sample){toast('Claude no está disponible en 
 function detenerRelleno(){S.rel.activo=false;S.rel.ctl?.abort();S.rel.cola=[];renderRelleno();}
 
 /* ---------- cola de verificación ---------- */
-const ORDEN=`Verifica con internet las cuentas en cola de mi App del comercial (${APP_URL}) siguiendo el «Manual para Claude» del documento «App del comercial – Requisitos» (${DOC_URL}): CIF, dirección, actividad, qué venden, teléfono de la centralita y, si está publicado, el contacto de logística o compras. Guarda las fuentes en cada ficha.`;
+const ORDEN=`Verifica con internet las cuentas en cola de mi app Meiyo (${APP_URL}) siguiendo el «Manual para Claude» del documento «App del comercial – Requisitos» (${DOC_URL}): CIF, dirección, actividad, qué venden, teléfono de la centralita y, si está publicado, el contacto de logística o compras. Guarda las fuentes en cada ficha.`;
 function renderCola(){const el=$('#cola');const n=[...S.cuentas.values()].filter(a=>a.verif==='cola').length;el.hidden=!n;
   if(n)rc(el,ic('globe'),h('span',null,`${n} ${plural(n,'cuenta','cuentas')} en cola para verificar con internet.`),h('button',{class:'btn ghost',type:'button',onclick:dialogoCola},'Cómo verificarlas'));}
 function alternarCola(a){if(a.verif==='cola'){guardar(a.id,{verif:a.verifFecha?'ok':'sin'},true);toast('Quitada de la cola');}
@@ -1959,7 +1959,7 @@ const SENAL_TXT={envio:'Envío registrado',planta:'Planta o filial en el extranj
 const PRODUCTO_TXT={aereo:'Aéreo',maritimo:'Marítimo',ambos:'Aéreo y marítimo'};
 const SENTIDO_TXT={importacion:'Importación',exportacion:'Exportación',ambos:'Import. y export.'};
 const MOTIVO_NO_TXT={sin_movimiento:'Sin movimiento aéreo ni marítimo',no_paga:'No paga él el transporte',descartado:'Descartado sin llamar',otro:'Otro motivo'};
-const ORDEN_LEADS=`Procesa los encargos pendientes de mi App del comercial (${APP_URL}): busca en internet los leads pedidos siguiendo el «Manual para Claude» del documento «App del comercial – Requisitos» (${DOC_URL}), guárdalos en la colección «leads» de la app y marca cada encargo como hecho.`;
+const ORDEN_LEADS=`Procesa los encargos pendientes de mi app Meiyo (${APP_URL}): busca en internet los leads pedidos siguiendo el «Manual para Claude» del documento «App del comercial – Requisitos» (${DOC_URL}), guárdalos en la colección «leads» de la app y marca cada encargo como hecho.`;
 S.fl={tab:'todos',tam:'',conf:'',prov:'',sentido:'',q:''};S.limLeads=60;
 const leadEstado=l=>l.estado||'nuevo';
 function leadOculto(l){const a=buscarCuentaPorEmpresa(l);if(!a)return false;return a.tipo==='bloqueada'?'bloqueada':'mia';}
@@ -2809,7 +2809,7 @@ guardarConfig({salida:salida.value.trim(),rutaVuelta:vuelta.checked});toast('Pla
 RENDER.mercado=renderMercado;
 const TEND={sube:{t:'Sube',f:'↑'},baja:{t:'Baja',f:'↓'},estable:{t:'Estable',f:'→'}};
 const GRUPOS_MER=[['importacion','Importación'],['exportacion','Exportación'],['aereo','Aéreo']];
-const ORDEN_MERCADO=`Actualiza el informe de mercado de mi App del comercial (${APP_URL}) siguiendo el «Manual para Claude» del documento «App del comercial – Requisitos» (${DOC_URL}): fletes y tendencias para importar de China e India y exportar desde Bilbao y Valencia, con fechas clave, noticias y fuentes. Guárdalo en la colección «mercado» y marca como hecho el encargo de mercado pendiente.`;
+const ORDEN_MERCADO=`Actualiza el informe de mercado de mi app Meiyo (${APP_URL}) siguiendo el «Manual para Claude» del documento «App del comercial – Requisitos» (${DOC_URL}): fletes y tendencias para importar de China e India y exportar desde Bilbao y Valencia, con fechas clave, noticias y fuentes. Guárdalo en la colección «mercado» y marca como hecho el encargo de mercado pendiente.`;
 const tend=p=>TEND[p?.tendencia]?p.tendencia:'estable';
 function informes(){return [...S.mercado.values()].sort((a,b)=>String(b.fecha||b.semana||'').localeCompare(String(a.fecha||a.semana||'')));}
 function semanaTxt(s){const m=String(s||'').match(/W(\d{1,2})$/);return m?'Semana '+Number(m[1]):'';}
@@ -3254,7 +3254,7 @@ window.ACBienvenida=function(listo){
   const local=()=>{AC.guardarConexion({modo:'local'});cerrar();listo();};
   const demo=!!window.AC_SEMILLA;
   const caja=h('div',{class:'bienv',role:'dialog','aria-label':'Bienvenida'},h('div',{class:'bienv-in'},
-    h('section',{class:'bienv-top'},h('span',{class:'logo',html:window.AC_LOGO||''}),h('h1',null,'Tu app del comercial'),
+    h('section',{class:'bienv-top'},h('span',{class:'logo',html:window.AC_LOGO||''}),h('h1',null,'Tu app Meiyo'),
       h('p',null,'Leads, cuentas, plan y mercado en tu móvil. Claude sigue buscando leads y preparando informes por detrás; tú solo abres la app.')),
     demo?h('section',{class:'bienv-card'},h('h2',null,'Vista previa'),h('p',null,'Esta versión lleva tus datos dentro para que veas cómo queda. Lo que cambies se guarda solo en este aparato.'),
       h('button',{class:'btn rojo grande',type:'button',style:'width:100%',onclick:local},'Ver la app con mis datos')):null,

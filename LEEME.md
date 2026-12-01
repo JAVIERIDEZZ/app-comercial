@@ -1,4 +1,4 @@
-# App del comercial
+# Meiyo (App del comercial)
 
 Web propia (PWA) de Javier: leads, cuentas, plan de la semana, mercado y mapa.
 Se instala en el móvil desde el navegador («Añadir a pantalla de inicio»).
