@@ -2219,6 +2219,7 @@ function filaItem(i,dias){const abrir=()=>{if(i.cuentaId&&S.cuentas.has(i.cuenta
   const sel=h('select',{class:'mini','aria-label':'Mover a otro día',onchange:e=>actualizarItems(items=>{const x=items.find(y=>y.id===i.id);if(x)x.dia=e.target.value||null;})},h('option',{value:''},'Sin día'),dias.map((d,k)=>h('option',{value:d,selected:i.dia===d},DIAS[k].slice(0,3)+' '+fechaCorta(d))));
   const lead=i.leadId?S.leads.get(i.leadId):null;const extra=[];
   if(i.tipo==='lead'&&lead&&leadEstado(lead)==='nuevo'&&!i.hecho)extra.push(h('button',{class:'btn ok mini',type:'button',onclick:()=>validarTiene(lead.id)},'Tiene'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoNoTiene(lead.id)},'No tiene'),lead.telefono?telEl(lead.telefono):null);
+  if((i.tipo==='visita'||(i.tipo==='lead'&&i.sugerir))&&!i.hecho&&!i.cancelada)extra.push(h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoVisitaNo(i)},'Me han dicho que no'));
   if(i.tipo==='visita'&&!i.hecho){if(!i.cancelada)extra.push(h('button',{class:'btn ghost mini',type:'button',onclick:()=>actualizarItems(items=>{const x=items.find(y=>y.id===i.id);if(x)x.cancelada=true;})},'Cancelada'));
     const cerca=typeof cercanos==='function'&&i.cuentaId?cercanos(i.cuentaId,30).filter(c=>!(S.plan?.items||[]).some(x=>(x.cuentaId&&x.cuentaId===c.id)||(x.leadId&&x.leadId===c.id))).slice(0,i.cancelada?4:2):[];
     if(cerca.length)extra.push(h('div',{class:'cerca-plan'},h('span',{class:'nota'},i.cancelada?'En su lugar, misma zona: ':'Aprovecha el viaje: '),cerca.map(c=>h('button',{class:'chip-b',type:'button',onclick:()=>anadirItem({tipo:c.col==='leads'?'lead':'visita',cuentaId:c.col==='cuentas'?c.id:null,leadId:c.col==='leads'?c.id:null,nombre:c.nombre,texto:c.col==='leads'?'Lead cerca de tu visita':'Visita en la misma zona',dia:i.dia})},'+ ',c.nombre,h('span',{class:'km'},' · '+distTxt(c.km))))));}
@@ -2794,6 +2795,36 @@ h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoInteres(n.id
 abrirDialogo('Siguiente lead: '+n.nombre,h('div',null,h('p',{class:'nota',style:'margin:0 0 6px'},ref?`Para sustituir a «${ref.nombre}». Elijo uno parecido y cercano si lo hay.`:'El siguiente de tu lista.'),
 h('div',null,h('span',{class:'badge'},(n.confianza||0)+' %'),' ',tel),...leadInfo(n),acc),
 [{txt:'Cerrar',clase:'ghost'},{txt:'Otro lead',clase:'rojo',fn:()=>{SIG_SALTADOS.add(n.id);setTimeout(()=>dialogoSiguiente(ref),350);}}],{ancho:1});}
+</script>
+<script>
+/* js/visitano.js · una visita sale que no: proponer otra en su lugar */
+function dialogoVisitaNo(item){if(!puedeEscribir())return;cargarGeo().then(g=>{
+const esC=!!item.cuentaId,o=esC?S.cuentas.get(item.cuentaId):S.leads.get(item.leadId);const u=g&&o?ubicar(o):null;const H=hoy();
+let motivo='noestaba';
+const segs=h('div',{class:'full'});
+const pintaM=()=>rc(segs,[h('span',{class:'nota'},'Qué ha pasado'),segmento([['noestaba','No estaba'],['nointeres','No le interesa'],['aplazada','Lo deja para luego']],motivo,v=>{motivo=v;},'Motivo')]);pintaM();
+const enPlan=new Set((S.plan?.items||[]).filter(i=>!i.cancelada).flatMap(i=>[i.cuentaId&&'c'+i.cuentaId,i.leadId&&'l'+i.leadId].filter(Boolean)));
+const cand=[];
+if(u){for(const a of mias()){if(a.estado==='perdido'||enPlan.has('c'+a.id)||a.id===item.cuentaId)continue;
+const vis=(a.historial||[]).filter(e=>e.tipo==='visita').map(e=>e.fecha).sort().pop();if(vis&&diasEntre(String(vis).slice(0,10),H)<14)continue;
+const v=ubicar(a);if(!v)continue;const d=km(u,v)*RUTA_FACTOR;if(d>45)continue;const p=visitaPuntuar(a,u,H);cand.push({k:'c',o:a,d,sc:p.sc-d*0.8,why:p.why.join(' · ')});}
+for(const l of leadsVisibles()){if(enPlan.has('l'+l.id)||l.id===item.leadId)continue;const v=ubicar(l);if(!v)continue;const d=km(u,v)*RUTA_FACTOR;if(d>45)continue;cand.push({k:'l',o:l,d,sc:45+(l.confianza||0)*0.5-d*0.8,why:l.motivo||'Lead nuevo'});}}
+cand.sort((a,b)=>b.sc-a.sc);
+const top=[...cand.filter(x=>x.k==='c').slice(0,2),...cand.filter(x=>x.k==='l').slice(0,2)].sort((a,b)=>b.sc-a.sc);
+function marcarNo(){const txt={noestaba:'No estaba o no le recibió',nointeres:'No le interesa ahora',aplazada:'Lo deja para más adelante'}[motivo];
+if(esC&&o){const cur=S.cuentas.get(o.id)||o;const patch={historial:[...(cur.historial||[]),entrada('Visita no realizada: '+txt+'.','visita')]};
+if(motivo!=='nointeres')patch.seguimientos=[...(cur.seguimientos||[]),{id:nid(),fecha:sumarDias(H,motivo==='noestaba'?7:21),texto:'Volver a visitar',hecho:false,origen:'manual'}];guardar(o.id,patch,true);}
+else if(o&&motivo==='nointeres')guardarDoc('leads',o.id,{volver:sumarDias(H,90),interes:'sin interés ahora'},true);
+actualizarItems(items=>{const x=items.find(y=>y.id===item.id);if(x)x.cancelada=true;});}
+function sustituir(c){marcarNo();const base={id:nid(),hecho:false,origen:'manual',nombre:c.o.nombre,dia:item.dia,clave:'m:'+nid(),sugerir:propuestaVisita(c.o,c.k)};
+const it=c.k==='c'?{...base,tipo:'visita',cuentaId:c.o.id,texto:`${lugarVisita(c.o)} · en lugar de ${item.nombre||'la visita cancelada'}`}:{...base,tipo:'lead',leadId:c.o.id,texto:`Visita a este lead en ${c.o.ciudad||c.o.provincia||'su zona'} · en lugar de ${item.nombre||'la visita cancelada'}`};
+actualizarItems(items=>{const k=items.findIndex(y=>y.id===item.id);if(k>=0)items.splice(k+1,0,it);else items.push(it);});toast(`«${c.o.nombre}» añadido en su lugar`);cerrarDialogo();}
+const lista=top.length?h('ul',{class:'items',style:'margin:6px 0 0;padding:0'},top.map(c=>h('li',{class:'item',style:'display:block'},h('div',{class:'item-t'},h('b',null,c.o.nombre),' ',c.k==='c'?h('span',{class:'badge'},'Cliente tuyo'):h('span',{class:'badge b-claude'},'Lead')),
+h('div',{class:'nota'},(c.o.ciudad||'')+' · a '+Math.round(c.d)+' km de '+(item.nombre||'esta visita')+' · '+c.why),
+h('details',{class:'sugerir'},h('summary',null,'Qué proponerle'),h('ul',null,propuestaVisita(c.o,c.k).map(t=>h('li',null,t)))),
+h('div',{class:'fila-btns',style:'margin-top:6px'},h('button',{class:'btn rojo mini',type:'button',onclick:()=>sustituir(c)},'Ir a este en su lugar'))))):h('p',{class:'nota'},u?'No he encontrado clientes ni leads a menos de 45 km. Revisa el planificador para otro día.':'Esta visita no tiene ciudad en su ficha, no puedo buscar cerca.');
+abrirDialogo('Me han dicho que no · '+(item.nombre||''),h('div',{class:'campos'},segs,h('div',{class:'full'},h('b',null,'Te propongo en su lugar (cerca y el mismo día):'),lista)),
+[{txt:'Cancelar',clase:'ghost'},{txt:'Solo marcar que no',clase:'ghost',fn:()=>{marcarNo();toast('Anotado');}}],{ancho:1});});}
 </script>
 <script>
 /* js/resultado.js · resultado rápido de la llamada a un lead */
