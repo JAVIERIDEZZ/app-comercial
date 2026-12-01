@@ -796,7 +796,8 @@ tr.bloq .nombre .ic{width:16px;height:16px}
     </div>
     <div class="toolbar">
       <label class="search"><span class="ic" id="ic-ql"></span><input id="ql" type="search" placeholder="Buscar empresa, sector, país…" autocomplete="off" aria-label="Buscar leads"></label>
-      <select id="fl-tam" aria-label="Tamaño"><option value="">Tamaño</option><option value="muy_grande">Muy grandes</option><option value="grande">Grandes</option><option value="mediana">Medianas</option><option value="pequena">Pequeñas</option><option value="pyme">Pymes (sin precisar)</option></select>
+      <select id="fl-tam" aria-label="Tamaño de la empresa"><option value="">Tamaño de la empresa</option><option value="muy_grande">Muy grandes</option><option value="grande">Grandes</option><option value="mediana">Medianas</option><option value="pequena">Pequeñas</option><option value="pyme">Pymes (sin precisar)</option></select>
+      <select id="fl-fact" aria-label="Facturación en transporte"><option value="">Facturación en transporte</option><option value="xl">Más de 1 M€ al año</option><option value="l">300 mil – 1 M€ al año</option><option value="m">100 – 300 mil € al año</option><option value="s">Menos de 100 mil € al año</option><option value="ninguna">Sin estimar</option></select>
       <select id="fl-conf" aria-label="Confianza"><option value="">Confianza</option><option value="75">75 % o más</option><option value="50">50 % o más</option><option value="30">30 % o más</option></select>
       <select id="fl-prov" aria-label="Provincia"></select>
       <select id="fl-sentido" aria-label="Sentido"><option value="">Sentido</option><option value="importacion">Importación</option><option value="exportacion">Exportación</option></select>
@@ -1964,7 +1965,7 @@ const PRODUCTO_TXT={aereo:'Aéreo',maritimo:'Marítimo',ambos:'Aéreo y marítim
 const SENTIDO_TXT={importacion:'Importación',exportacion:'Exportación',ambos:'Import. y export.'};
 const MOTIVO_NO_TXT={sin_movimiento:'Sin movimiento aéreo ni marítimo',no_paga:'No paga él el transporte',descartado:'Descartado sin llamar',otro:'Otro motivo'};
 const ORDEN_LEADS=`Procesa los encargos pendientes de mi app Meiyo (${APP_URL}): busca en internet los leads pedidos siguiendo el «Manual para Claude» del documento «App del comercial – Requisitos» (${DOC_URL}), guárdalos en la colección «leads» de la app y marca cada encargo como hecho.`;
-S.fl={tab:'todos',tam:'',conf:'',prov:'',sentido:'',q:''};S.limLeads=60;
+S.fl={tab:'todos',tam:'',fact:'',conf:'',prov:'',sentido:'',q:''};S.limLeads=60;
 const leadEstado=l=>l.estado||'nuevo';
 function leadOculto(l){const a=buscarCuentaPorEmpresa(l);if(!a)return false;return a.tipo==='bloqueada'?'bloqueada':'mia';}
 const esDescartado=l=>['no_tiene','descartado'].includes(leadEstado(l));
@@ -1973,6 +1974,7 @@ function filtrarLeads(){const f=S.fl;const q=fold(f.q);let arr;
   if(f.tab==='descartados')arr=[...S.leads.values()].filter(esDescartado);
   else{arr=leadsVisibles();if(f.tab!=='todos')arr=arr.filter(l=>(l.producto||'ambos')===f.tab);}
   if(f.tam)arr=arr.filter(l=>l.tamano===f.tam);
+  if(f.fact)arr=arr.filter(l=>bandaFact(l)===f.fact);
   if(f.conf)arr=arr.filter(l=>(l.confianza||0)>=Number(f.conf));
   if(f.prov)arr=arr.filter(l=>l.provincia===f.prov);
   if(f.sentido)arr=arr.filter(l=>l.sentido===f.sentido||l.sentido==='ambos');
@@ -2685,6 +2687,8 @@ function estimacion(l){const modos=['mar','aer'];const out={};
 for(const m of modos){const real=Number(m==='mar'?l.gastoMar:l.gastoAer);if(!(real>0)&&((m==='mar'&&l.producto==='aereo')||(m==='aer'&&l.producto==='maritimo'))){out[m]={sin:true};continue;}
 if(real>0)out[m]={v:real,base:l.gastoBase==='manual'?'tuya':'estimada'};
 else if(l.tamano&&EST_TAM[l.tamano])out[m]={r:EST_TAM[l.tamano][m],base:'tamaño'};}return out;}
+function valorEstimado(l){const e=estimacion(l);let v=0,hay=false;for(const m of ['mar','aer']){const x=e[m];if(!x||x.sin)continue;hay=true;v+=x.v?x.v:(x.r[0]+x.r[1])/2;}return hay?v:null;}
+function bandaFact(l){const v=valorEstimado(l);if(v==null)return 'ninguna';return v>1e6?'xl':v>3e5?'l':v>1e5?'m':'s';}
 function estimacionTxt(l){const e=estimacion(l);const t=[];
 if(e.mar)t.push('marítimo '+(e.mar.sin?'sin tráfico detectado':e.mar.v?'~'+eurCorto(e.mar.v):eurCorto(e.mar.r[0])+' – '+eurCorto(e.mar.r[1])));
 if(e.aer)t.push('aéreo '+(e.aer.sin?'sin tráfico detectado':e.aer.v?'~'+eurCorto(e.aer.v):eurCorto(e.aer.r[0])+' – '+eurCorto(e.aer.r[1])));
@@ -3300,7 +3304,7 @@ $('#q').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{S.f.q=e
 $('#qb').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{S.f.qb=e.target.value;renderBloqueadas();},120);});
 $('#ql').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{S.fl.q=e.target.value;S.limLeads=60;renderLeads();},120);});
 for(const [id,k] of [['#f-prov','prov'],['#f-estado','estado'],['#f-datos','datos'],['#f-orden','orden']])$(id).addEventListener('change',e=>{S.f[k]=e.target.value;S.limite=PAGINA;renderCuentas();});
-for(const [id,k] of [['#fl-tam','tam'],['#fl-conf','conf'],['#fl-prov','prov'],['#fl-sentido','sentido']])$(id).addEventListener('change',e=>{S.fl[k]=e.target.value;S.limLeads=60;renderLeads();});
+for(const [id,k] of [['#fl-tam','tam'],['#fl-fact','fact'],['#fl-conf','conf'],['#fl-prov','prov'],['#fl-sentido','sentido']])$(id).addEventListener('change',e=>{S.fl[k]=e.target.value;S.limLeads=60;renderLeads();});
 $('#b-nueva').addEventListener('click',()=>dialogoNueva('mia'));
 $('#b-nueva-b').addEventListener('click',()=>dialogoNueva('bloqueada'));
 $('#b-export').addEventListener('click',exportar);
@@ -3397,7 +3401,7 @@ const _render=render;
 render=function(){_render();try{pintarHero();pintarBarras();}catch(e){console.warn(e);}};
 
 /* ---------- menú «Más» ---------- */
-const APP_V='1.15.0';
+const APP_V='1.16.0';
 async function actualizarApp(){toast('Buscando la última versión…');try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();}catch{}try{for(const k of await caches.keys())if(k.startsWith('ac-'))await caches.delete(k);}catch{}
 location.replace(location.pathname+'?v='+Date.now()+location.hash);}
 function abrirMas(){const m=$('#mas');const n=$('#n-bloq')?.textContent||'0';

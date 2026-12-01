@@ -1,5 +1,5 @@
 /* Service worker: la app funciona sin conexión y se actualiza sola. */
-const V='ac-1.15.0';
+const V='ac-1.16.0';
 const BASE=['./','index.html','geo.json','manifest.webmanifest','icono.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k.startsWith('ac-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
