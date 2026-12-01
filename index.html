@@ -2057,10 +2057,10 @@ function dialogoNoTiene(id){const l=S.leads.get(id);if(!l)return;let motivo='sin
       'Sin movimiento: no mueve aéreo ni marítimo. No paga él: compra o vende con portes pagados y el transporte lo organiza la otra parte. Va con otro: tiene tráfico, pero el cambio es difícil; pasa a My Accounts como «en competencia».'),
     h('div',{class:'full'},ops),caja,h('label',{class:'campo full'},h('span',null,'Nota'),nota)),
     [{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:async()=>{
-      if(motivo==='competencia'){try{const cid=await leadACuenta(l,'competencia');await guardarDoc('leads',id,{estado:'competencia',validado:ahora(),cuentaId:cid,notaNo:nota.value.trim()||null},true);marcarPlanHecho({leadId:id});toast(`«${l.nombre}» pasa a My Accounts como «en competencia»`);}catch{toast('No se ha podido guardar.');}return;}
+      if(motivo==='competencia'){try{const cid=await leadACuenta(l,'competencia');await guardarDoc('leads',id,{estado:'competencia',validado:ahora(),cuentaId:cid,notaNo:nota.value.trim()||null},true);marcarPlanHecho({leadId:id});toast(`«${l.nombre}» pasa a My Accounts como «en competencia»`);trasNo(l);}catch{toast('No se ha podido guardar.');}return;}
       await guardarDoc('leads',id,{estado:'no_tiene',motivoNo:motivo,pagaOtro:motivo==='no_paga'?(paga.value.trim()||null):null,notaNo:nota.value.trim()||null,validado:ahora()},true);marcarPlanHecho({leadId:id});
-      toast(`«${l.nombre}» descartado: no se volverá a recomendar`);}}]);}
-function descartarLead(id){const l=S.leads.get(id);if(!l)return;guardarDoc('leads',id,{estado:'descartado',motivoNo:'descartado',validado:ahora()},true);
+      toast(`«${l.nombre}» descartado: no se volverá a recomendar`);trasNo(l);}}]);}
+function descartarLead(id){const l=S.leads.get(id);if(!l)return;guardarDoc('leads',id,{estado:'descartado',motivoNo:'descartado',validado:ahora()},true);trasNo(l);
   toast(`«${l.nombre}» descartado`,{txt:'Deshacer',fn:()=>guardarDoc('leads',id,{estado:'nuevo',motivoNo:null,validado:null},true)});}
 /* --- generar leads --- */
 function camposPedido(o){const cant=h('select',{class:'in'},opciones(o.cantidades,String(o.cantidades[1][0])));
@@ -2772,6 +2772,30 @@ if(L.proximos.length)out.push(hacerSeccion('Licitaciones y renovaciones próxima
 rc(cont,out);badgeHacer();}
 </script>
 <script>
+/* js/siguiente.js · tras un «no», proponer otro lead */
+let SIG_SALTADOS=new Set();
+function siguienteLead(ref){const H=hoy();let hechas=[];try{hechas=JSON.parse(localStorage.getItem('ac.hacerHoy.'+H)||'[]');}catch{}
+const hh=new Set(hechas);const uR=S.geo&&ref?ubicar(ref):null;
+const c=leadsVisibles().filter(x=>x.id!==ref?.id&&!SIG_SALTADOS.has(x.id)&&!hh.has('l'+x.id));
+const val=x=>{let v=(x.confianza||0)*0.6;if(x.volver)v+=25;if(x.telefono)v+=10;
+if(ref){if(ref.sector&&x.sector&&fold(ref.sector)===fold(x.sector))v+=20;if(ref.provincia&&x.provincia===ref.provincia)v+=10;
+if(uR){const u=ubicar(x);if(u){const d=km(uR,u);if(d<30)v+=15;else if(d<80)v+=6;}}}return v;};
+c.sort((a,b)=>val(b)-val(a));return c[0]||null;}
+function trasNo(l){try{if(!l)return;setTimeout(()=>dialogoSiguiente(l),400);}catch{}}
+function dialogoSiguiente(ref){const n=siguienteLead(ref);
+if(!n){abrirDialogo('Sin más leads por ahora',h('p',null,'No te quedan leads nuevos para llamar. Pídelos en Más → Pedir leads.'),[{txt:'Vale',clase:'rojo'}]);return;}
+const cerrar=()=>{try{cerrarDialogo&&cerrarDialogo();}catch{}};
+const tel=n.telefono?telEl(n.telefono,n.telefonoFuente):h('span',{class:'nota'},'Sin teléfono publicado');
+const acc=h('div',{class:'fila-btns',style:'flex-wrap:wrap;margin-top:8px'},
+h('button',{class:'btn ok mini',type:'button',onclick:()=>{cerrar();validarTiene(n.id);hacerMarcar('l'+n.id);}},'Tiene'),
+h('button',{class:'btn ghost mini',type:'button',onclick:()=>{dialogoNoTiene(n.id);hacerMarcar('l'+n.id);}},'No tiene'),
+h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoNoLocalizado(n.id)},'No localizado'),
+h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoInteres(n.id)},'Han contestado'));
+abrirDialogo('Siguiente lead: '+n.nombre,h('div',null,h('p',{class:'nota',style:'margin:0 0 6px'},ref?`Para sustituir a «${ref.nombre}». Elijo uno parecido y cercano si lo hay.`:'El siguiente de tu lista.'),
+h('div',null,h('span',{class:'badge'},(n.confianza||0)+' %'),' ',tel),...leadInfo(n),acc),
+[{txt:'Cerrar',clase:'ghost'},{txt:'Otro lead',clase:'rojo',fn:()=>{SIG_SALTADOS.add(n.id);setTimeout(()=>dialogoSiguiente(ref),350);}}],{ancho:1});}
+</script>
+<script>
 /* js/resultado.js · resultado rápido de la llamada a un lead */
 function fechaMas(d){return sumarDias(hoy(),d);}
 function chipsFecha(opts,ini,onSel){let v=ini;const inp=h('input',{class:'in',type:'date',value:fechaMas(ini)});const box=h('div',{class:'fila-btns',style:'flex-wrap:wrap'});
@@ -2784,7 +2808,7 @@ abrirDialogo('No lo he localizado · '+l.nombre,h('div',{class:'campos'},h('p',{
 h('div',{class:'full'},h('span',{class:'nota'},'Volver a llamar en'),f.box),h('label',{class:'campo full'},h('span',null,'O elige fecha'),f.inp),h('label',{class:'campo full'},h('span',null,'Nota'),nota)),
 [{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:async()=>{const n=(l.intentos||0)+1;
 await guardarDoc('leads',id,{volver:f.inp.value||fechaMas(3),intentos:n,llamadas:[...(l.llamadas||[]),{fecha:hoy(),res:'no_localizado',nota:nota.value.trim()||null}]},true);
-hacerMarcar('l'+id);toast(`Apuntado. Volverás a llamar a «${l.nombre}» el ${fechaCorta(f.inp.value||fechaMas(3))}`);}}]);}
+hacerMarcar('l'+id);toast(`Apuntado. Volverás a llamar a «${l.nombre}» el ${fechaCorta(f.inp.value||fechaMas(3))}`);trasNo(l);}}]);}
 function dialogoInteres(id){const l=S.leads.get(id);if(!l)return;let ni='alto';
 const nota=h('textarea',{class:'in',rows:2,placeholder:'Qué os habéis dicho (opcional)'});
 const f=chipsFecha([['1 semana',7],['2 semanas',14],['1 mes',30],['3 meses',90]],7);
@@ -2794,7 +2818,7 @@ const segs=h('div',{class:'full'});
 const pintar=()=>{rc(segs,segmento([['alto','Interesados'],['medio','Interés medio'],['ninguno','Ahora no']],ni,v=>{ni=v;const d=v==='alto'?7:v==='medio'?21:90;f.inp.value=fechaMas(d);pintar();},'Interés'));rc(ayuda,[info[ni]]);};pintar();
 abrirDialogo('Han contestado · '+l.nombre,h('div',{class:'campos'},segs,ayuda,h('div',{class:'full'},h('span',{class:'nota'},ni==='ninguno'?'Volver a llamar en':'Seguimiento en'),f.box),h('label',{class:'campo full'},h('span',null,'Fecha'),f.inp),h('label',{class:'campo full'},h('span',null,'Nota'),nota)),
 [{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:async()=>{const d=f.inp.value||fechaMas(14);const txt=nota.value.trim();const et={alto:'alto',medio:'medio',ninguno:'ahora no'}[ni];
-if(ni==='ninguno'){await guardarDoc('leads',id,{volver:d,interes:'sin interés ahora',llamadas:[...(l.llamadas||[]),{fecha:hoy(),res:'sin_interes',nota:txt||null}]},true);hacerMarcar('l'+id);toast(`«${l.nombre}»: sin interés ahora. Volverá el ${fechaCorta(d)}`);return;}
+if(ni==='ninguno'){await guardarDoc('leads',id,{volver:d,interes:'sin interés ahora',llamadas:[...(l.llamadas||[]),{fecha:hoy(),res:'sin_interes',nota:txt||null}]},true);hacerMarcar('l'+id);toast(`«${l.nombre}»: sin interés ahora. Volverá el ${fechaCorta(d)}`);trasNo(l);return;}
 try{const cid=await leadACuenta(l,'contactado');await guardarDoc('leads',id,{estado:'tiene',validado:ahora(),cuentaId:cid,interes:et},true);marcarPlanHecho({leadId:id});
 const cur=S.cuentas.get(cid);if(cur)guardar(cid,{historial:[...(cur.historial||[]),entrada(`Llamada: interés ${et}.${txt?' '+txt:''}`,'llamada')],seguimientos:[...(cur.seguimientos||[]),{id:nid(),fecha:d,texto:ni==='alto'?'Interesados: enviar propuesta o volver a hablar':'Interés medio: volver a hablar',hecho:false,origen:'manual'}]},true);
 hacerMarcar('l'+id);toast(`«${l.nombre}» pasa a My Accounts (interés ${et})`,{txt:'Abrir ficha',fn:()=>abrirFicha(cid)});}catch{toast('No se ha podido guardar.');}}}]);}
