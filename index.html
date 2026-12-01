@@ -2681,14 +2681,15 @@ const TAM_LEAD=[['muy_grande','Muy grande'],['grande','Grande'],['mediana','Medi
 const tamTxt=t=>({muy_grande:'Muy grande',grande:'Grande',mediana:'Mediana',pequena:'Pequeña',pyme:'Pyme'})[t]||'';
 const EST_TAM={muy_grande:{mar:[1000000,5000000],aer:[250000,1000000]},grande:{mar:[300000,1000000],aer:[75000,250000]},mediana:{mar:[75000,300000],aer:[20000,75000]},pequena:{mar:[15000,75000],aer:[5000,20000]},pyme:{mar:[15000,300000],aer:[5000,75000]}};
 function eurCorto(n){if(n>=1e6){const m=n/1e6;return (Number.isInteger(m)?m:m.toFixed(1).replace('.',','))+' M€';}return Math.round(n/1000)+' mil €';}
-function estimacion(l){const modos=l.producto==='maritimo'?['mar']:l.producto==='aereo'?['aer']:['mar','aer'];const out={};
-for(const m of modos){const real=Number(m==='mar'?l.gastoMar:l.gastoAer);
+function estimacion(l){const modos=['mar','aer'];const out={};
+for(const m of modos){const real=Number(m==='mar'?l.gastoMar:l.gastoAer);if(!(real>0)&&((m==='mar'&&l.producto==='aereo')||(m==='aer'&&l.producto==='maritimo'))){out[m]={sin:true};continue;}
 if(real>0)out[m]={v:real,base:l.gastoBase==='manual'?'tuya':'estimada'};
 else if(l.tamano&&EST_TAM[l.tamano])out[m]={r:EST_TAM[l.tamano][m],base:'tamaño'};}return out;}
 function estimacionTxt(l){const e=estimacion(l);const t=[];
-if(e.mar)t.push('marítimo '+(e.mar.v?'~'+eurCorto(e.mar.v):eurCorto(e.mar.r[0])+' – '+eurCorto(e.mar.r[1])));
-if(e.aer)t.push('aéreo '+(e.aer.v?'~'+eurCorto(e.aer.v):eurCorto(e.aer.r[0])+' – '+eurCorto(e.aer.r[1])));
-if(!t.length)return '';const orient=(e.mar&&!e.mar.v)||(e.aer&&!e.aer.v);return t.join(' · ')+(orient?' (orientativo por tamaño)':'');}
+if(e.mar)t.push('marítimo '+(e.mar.sin?'sin tráfico detectado':e.mar.v?'~'+eurCorto(e.mar.v):eurCorto(e.mar.r[0])+' – '+eurCorto(e.mar.r[1])));
+if(e.aer)t.push('aéreo '+(e.aer.sin?'sin tráfico detectado':e.aer.v?'~'+eurCorto(e.aer.v):eurCorto(e.aer.r[0])+' – '+eurCorto(e.aer.r[1])));
+if(!t.length||(e.mar?.sin&&e.aer?.sin))return '';const orient=(e.mar&&!e.mar.v&&!e.mar.sin)||(e.aer&&!e.aer.v&&!e.aer.sin);return t.join(' · ')+(orient?' (orientativo por tamaño)':'');}
+const tamLinea=l=>l.tamano?tamTxt(l.tamano)+(l.tamanoBase==='estimado'?' (estimado)':''):'sin definir';
 function dialogoTamano(id){const l=S.leads.get(id);if(!l||!puedeEscribir())return;let tam=l.tamano&&l.tamano!=='pyme'?l.tamano:null;
 const mar=h('input',{class:'in',inputmode:'numeric',placeholder:'€ al año',value:l.gastoMar?String(l.gastoMar):''}),aer=h('input',{class:'in',inputmode:'numeric',placeholder:'€ al año',value:l.gastoAer?String(l.gastoAer):''});
 const ayuda=h('p',{class:'nota full',style:'margin:0'});const segs=h('div',{class:'full'});
@@ -2696,7 +2697,7 @@ const pinta=()=>{rc(segs,segmento([...TAM_LEAD],tam,v=>{tam=v;pinta();},'Tamaño
 rc(ayuda,[e?`Con este tamaño estimo, si lo dejas vacío: marítimo ${eurCorto(e.mar[0])} – ${eurCorto(e.mar[1])} al año y aéreo ${eurCorto(e.aer[0])} – ${eurCorto(e.aer[1])}. Son cifras orientativas; si sabes algo más concreto, escríbelo.`:'Elige el tamaño de la empresa. Después puedes escribir tú los euros al año si los sabes.']);};pinta();
 const n=v=>{const x=Number(String(v).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'));return Number.isFinite(x)&&x>0?Math.round(x):null;};
 abrirDialogo('Tamaño y transporte · '+l.nombre,h('div',{class:'campos'},segs,h('label',{class:'campo'},h('span',null,'Marítimo (€ al año)'),mar),h('label',{class:'campo'},h('span',null,'Aéreo (€ al año)'),aer),ayuda),
-[{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:async()=>{const gm=n(mar.value),ga=n(aer.value);await guardarDoc('leads',id,{tamano:tam,gastoMar:gm,gastoAer:ga,gastoBase:(gm||ga)?'manual':null},true);toast('Guardado');}}]);}
+[{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:async()=>{const gm=n(mar.value),ga=n(aer.value);await guardarDoc('leads',id,{tamano:tam,tamanoBase:'manual',gastoMar:gm,gastoAer:ga,gastoBase:(gm||ga)?'manual':null},true);toast('Guardado');}}]);}
 </script>
 <script>
 /* js/hacer.js · pestaña «Hacer»: lo que toca hoy */
@@ -2717,7 +2718,7 @@ const sn=l.senal;if(sn&&(sn.tipo||sn.fuente)){const u=urlSegura(sn.url);const t=
 L.push(fila('Señal',t,sn.fuente?' · ':'',sn.fuente?(u?h('a',{href:u,target:'_blank',rel:'noopener'},sn.fuente):sn.fuente):null));}
 const ext=[l.ciudad&&l.provincia?`${l.ciudad} (${l.provincia})`:l.ciudad||l.provincia,l.tamano?'empresa '+tamTxt(l.tamano).toLowerCase():null,l.proyectos?'vende por proyectos':null].filter(Boolean).join(' · ');
 if(ext)L.push(fila('Dónde y tamaño',ext));
-const es=estimacionTxt(l);L.push(fila('Transporte al año',es||'sin estimar (pon el tamaño)',' ',h('button',{class:'lnk-n',type:'button',onclick:()=>dialogoTamano(l.id)},l.tamano?'cambiar':'poner tamaño')));
+const es=estimacionTxt(l);L.push(fila('Tamaño de la empresa',tamLinea(l)));L.push(fila('Facturación en transporte al año',es||'sin estimar (pon el tamaño)',' ',h('button',{class:'lnk-n',type:'button',onclick:()=>dialogoTamano(l.id)},'cambiar')));
 const ct=l.contacto?.nombre?`${l.contacto.nombre}${l.contacto.cargo?', '+l.contacto.cargo:''}`:null;
 if(ct)L.push(fila('Contacto',ct));
 const w=l.web?limpiarWeb(l.web):null;const wu=w?urlSegura(/^https?:/.test(w)?w:'https://'+w):null;
@@ -3166,7 +3167,7 @@ tarjetaLead=function(l){const c=l.confianza||0;const prod=l.producto||'ambos';
       paises?h('span',{class:'badge dest'},ic('globe'),paises):null,
       l.tamano?h('span',{class:'badge'},tamTxt(l.tamano)):null,l.proyectos?h('span',{class:'badge'},'Proyectos'):null,
       l.gemeloDe?.nombre?h('span',{class:'badge b-cola'},'Gemelo de '+l.gemeloDe.nombre):null,l.origen==='rapido'?h('span',{class:'badge b-claude'},'Sin verificar'):null),
-    h('div',{class:'meta',style:'margin:2px 0 4px'},h('b',null,'Transporte al año: '),estimacionTxt(l)||'sin estimar',' · ',h('button',{class:'lnk-n',type:'button',onclick:()=>dialogoTamano(l.id)},l.tamano?'cambiar tamaño y €':'poner tamaño y €')),
+    h('div',{class:'meta',style:'margin:2px 0 4px'},h('div',null,h('b',null,'Tamaño de la empresa: '),tamLinea(l)),h('div',null,h('b',null,'Facturación en transporte al año: '),estimacionTxt(l)||'sin estimar'),h('button',{class:'lnk-n',type:'button',onclick:()=>dialogoTamano(l.id)},'cambiar tamaño y €')),
     l.motivo?h('p',{class:'motivo'},l.motivo):null,
     sen.tipo||sen.fuente?h('div',{class:'senal'},h('b',null,(SENAL_TXT[sen.tipo]||'Señal')+':'),h('span',null,sen.fecha?(/^\d{4}-\d{2}-\d{2}$/.test(sen.fecha)?fecha(sen.fecha):sen.fecha):''),
       sen.fuente?h('span',null,'· fuente: ',fuenteUrl?h('a',{href:fuenteUrl,target:'_blank',rel:'noopener'},sen.fuente):sen.fuente):(fuenteUrl?h('a',{href:fuenteUrl,target:'_blank',rel:'noopener'},'ver fuente'):null)):null,
