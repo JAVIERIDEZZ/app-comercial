@@ -495,6 +495,7 @@ tr.bloq .nombre .ic{width:16px;height:16px}
 .item.hecho{opacity:.55}
 .item.hecho .item-x{text-decoration:line-through}
 .item.cancelada{box-shadow:inset 0 0 0 1px var(--rule);background:transparent}
+#visitas-cuerpo .chk,.campos .chk{width:22px!important;height:22px!important;min-height:0!important;min-width:22px;padding:0;flex:none;accent-color:var(--brand)}
 .item .chk{width:21px;height:21px;margin-top:2px;accent-color:var(--brand)}
 .item-t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .item-x{font-size:13.5px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
@@ -754,6 +755,7 @@ tr.bloq .nombre .ic{width:16px;height:16px}
   <nav aria-label="Secciones">
     <a href="#plan" id="tab-plan"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span>Hoy</a>
     <a href="#hacer" id="tab-hacer"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6.5h10.5M9 12h10.5M9 17.5h10.5"/><path d="M3.8 6.3l1.4 1.4 2.4-2.6M3.8 11.8l1.4 1.4 2.4-2.6M3.8 17.3l1.4 1.4 2.4-2.6"/></svg></span>Hacer <b id="n-hacer">0</b></a>
+    <a href="#visitas" id="tab-visitas"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M3.5 16h17v3h-17zM5 11h14"/><circle cx="7.5" cy="16" r="1.2"/><circle cx="16.5" cy="16" r="1.2"/></svg></span>Visitas</a>
 <a href="#leads" id="tab-leads"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/></svg></span>Leads <b id="n-leads">0</b></a>
     <a href="#cuentas" id="tab-cuentas"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20.5h16M6 20.5V5.5A1.5 1.5 0 0 1 7.5 4h6A1.5 1.5 0 0 1 15 5.5v15M15 9.5h3.5A1.5 1.5 0 0 1 20 11v9.5M9 8h3M9 11.5h3M9 15h3"/></svg></span>My Accounts <b id="n-cuentas">0</b></a>
     <a href="#mercado" id="tab-mercado"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 17l5-5.5 4 3.5 7.5-8"/><path d="M15.5 7H20v4.5"/></svg></span>Mercado</a>
@@ -802,6 +804,7 @@ tr.bloq .nombre .ic{width:16px;height:16px}
     <div class="seg tabs-leads" id="leads-tabs" role="group" aria-label="Producto"></div>
     <div id="leads-cuerpo"></div>
   </section>
+  <section id="v-visitas" class="view" hidden> <div class="head"><div><h1>Visitas</h1><p class="sub">Te propongo a quién visitar cerca de ti y en qué orden.</p></div></div> <div id="visitas-cuerpo"></div> </section>
   <section id="v-hacer" class="view" hidden> <div class="head"><div><h1>Hacer</h1><p class="sub">Lo que toca hoy, por orden de importancia.</p></div></div> <div id="hacer-cuerpo"></div> </section>
 <section id="v-mapa" class="view" hidden>
     <div class="head"><div><h1>Mapa</h1><p class="sub">Tus cuentas, tus leads y las bloqueadas en la zona. Pulsa un punto para ver qué tienes cerca.</p></div></div>
@@ -870,7 +873,7 @@ tr.bloq .nombre .ic{width:16px;height:16px}
   <a href="#hacer" data-v="hacer"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6.5h10.5M9 12h10.5M9 17.5h10.5"/><path d="M3.8 6.3l1.4 1.4 2.4-2.6M3.8 11.8l1.4 1.4 2.4-2.6M3.8 17.3l1.4 1.4 2.4-2.6"/></svg></span></span>Hacer<b class="tb-n" id="tb-n-hacer" hidden></b></a>
 <a href="#leads" data-v="leads"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/></svg></span></span>Leads<b class="tb-n" id="tb-n-leads" hidden></b></a>
   <a href="#cuentas" data-v="cuentas"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20.5h16M6 20.5V5.5A1.5 1.5 0 0 1 7.5 4h6A1.5 1.5 0 0 1 15 5.5v15M15 9.5h3.5A1.5 1.5 0 0 1 20 11v9.5M9 8h3M9 11.5h3M9 15h3"/></svg></span></span>Cuentas</a>
-  <a href="#mercado" data-v="mercado"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 17l5-5.5 4 3.5 7.5-8"/><path d="M15.5 7H20v4.5"/></svg></span></span>Mercado</a>
+  <a href="#visitas" data-v="visitas"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M3.5 16h17v3h-17zM5 11h14"/><circle cx="7.5" cy="16" r="1.2"/><circle cx="16.5" cy="16" r="1.2"/></svg></span></span>Visitas</a>
   <button type="button" id="tb-mas" data-v="mas" aria-haspopup="dialog"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></span></span>Más</button>
 </nav>
 </div>
@@ -1239,7 +1242,7 @@ const PROV_N=PROVS.map(p=>p.n);
 const ESTADOS=[['sin_contactar','Sin contactar'],['contactado','Contactado'],['oferta','Oferta enviada'],['prueba','En prueba'],['activo','Cliente activo'],['competencia','En competencia'],['perdido','Perdido']];
 const ESTADO_TXT=Object.fromEntries(ESTADOS);
 const TAMANOS=[['grande','Grande'],['mediana','Mediana'],['pequeña','Pequeña']];
-const VISTAS=['plan','hacer','cuentas','leads','mercado','mapa','panel','bloqueadas','importar'];
+const VISTAS=['plan','hacer','visitas','cuentas','leads','mercado','mapa','panel','bloqueadas','importar'];
 const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const CONFIG_DEF={modo:'captacion',objetivoLeads:25,diasDormido:45,pausaBusqueda:false,pausaHasta:null,margenTEU:null,margenTon:null};
@@ -2805,13 +2808,12 @@ const seg=(a.seguimientos||[]).find(x=>!x.hecho&&x.fecha&&diasEntre(H,x.fecha)<=
 const cot=(a.cotizaciones||[]).find(c=>c.estado==='enviada');if(cot){sc+=20;why.push('cotización enviada sin respuesta');}
 if(a.proyectos){sc+=5;}
 return {sc,why,n};}
-function dialogoPlanVisitas(){if(!puedeEscribir())return;cargarGeo().then(g=>{if(!g){toast('No se ha podido cargar el mapa');return;}
-const dias=diasSemana().filter(d=>d>=hoy());if(!dias.length){toast('Esta semana ya ha terminado');return;}
+function planVisitasCuerpo(g,dias){
 const H=hoy();let radio=50,cuantas=5;
 const fuera=new Set(S.plan?.diasFuera||[]);
 const dia=h('select',{class:'in'},dias.map(d=>h('option',{value:d,disabled:fuera.has(d)},DIAS[diasSemana().indexOf(d)]+' '+fechaCorta(d)+(fuera.has(d)?' (fuera)':''))));
 const salida=h('input',{class:'in',value:S.config.salida||'Vitoria-Gasteiz',placeholder:'Desde dónde sales (municipio)'});
-const conLeads=h('input',{type:'checkbox'});
+const conLeads=h('input',{type:'checkbox',class:'chk'});
 const res=h('div'),acc=h('div');let prop=null;
 const segR=h('div',{class:'full'}),segN=h('div',{class:'full'});
 function iniSalida(){const f=fold(salida.value.trim());const hits=g.idx.get(f);if(hits&&hits.length)return hits[0];const k=Object.keys(CAPITALES).find(c=>fold(CAPITALES[c]).startsWith(f));return k&&g.cap[k]||null;}
@@ -2831,8 +2833,8 @@ leadsExtra.sort((a,b)=>(b.l.confianza||0)-(a.l.confianza||0));leadsExtra=leadsEx
 prop={ini,ord,leadsExtra,marc:new Set(ord.map(q=>q.obj.id))};pintar();}
 function pintar(){const {ini,ord,leadsExtra,marc}=prop;let p=ini,tot=0;
 const filas=ord.map((q,i)=>{const d=km(p,q.u)*RUTA_FACTOR;tot+=marc.has(q.obj.id)?d:0;if(marc.has(q.obj.id))p=q.u;const a=q.obj;
-const chk=h('input',{type:'checkbox',checked:marc.has(a.id),onchange:e=>{e.target.checked?marc.add(a.id):marc.delete(a.id);pintar();}});
-return h('li',null,h('label',{style:'display:flex;gap:10px;align-items:flex-start'},chk,h('div',{class:'cn'},h('b',null,(i+1)+'. '+a.nombre),h('span',{class:'nota'},' '+(a.ciudad||q.u.n)+(q.u.aprox?' (aprox.)':'')+' · '+(ESTADO_TXT[a.estado]||'')),h('div',{class:'nota'},q.c.why.join(' · ')+' · +'+Math.round(d)+' km'))));});
+const chk=h('input',{type:'checkbox',class:'chk','aria-label':'Incluir '+a.nombre,checked:marc.has(a.id),onchange:e=>{e.target.checked?marc.add(a.id):marc.delete(a.id);pintar();}});
+return h('li',{style:'display:flex;gap:10px;align-items:flex-start;padding:8px 0;list-style:none'},chk,h('div',{class:'cn'},h('b',null,(i+1)+'. '+a.nombre),h('span',{class:'nota'},' '+(a.ciudad||q.u.n)+(q.u.aprox?' (aprox.)':'')+' · '+(ESTADO_TXT[a.estado]||'')),h('div',{class:'nota'},q.c.why.join(' · ')+' · +'+Math.round(d)+' km')));});
 const vuelta=km(p,ini)*RUTA_FACTOR;tot+=vuelta;
 rc(res,[h('p',null,h('b',null,`${[...marc].length} visitas · unos ${Math.round(tot)} km ida y vuelta desde ${ini.n}`)),h('ul',{class:'cerca'},filas),
 leadsExtra.length?h('div',null,h('p',{class:'nota',style:'margin:8px 0 2px'},'Leads cerca de esta ruta (para pasar de paso):'),h('ul',{class:'cerca'},leadsExtra.map(x=>h('li',null,h('div',{class:'cn'},h('b',null,x.l.nombre),h('span',{class:'nota'},' '+(x.l.ciudad||x.u.n)+' · a '+Math.round(x.d)+' km de una parada')))))):null,
@@ -2841,15 +2843,26 @@ function pedir(){salida.oninput=calcular;dia.onchange=null;conLeads.onchange=cal
 const pintaSeg=()=>{rc(segR,[h('span',{class:'nota'},'Radio desde tu salida'),segmento([['25','25 km'],['50','50 km'],['80','80 km'],['150','150 km']],String(radio),v=>{radio=+v;calcular();},'Radio')]);
 rc(segN,[h('span',{class:'nota'},'Cuántas visitas'),segmento([['3','3'],['4','4'],['5','5'],['6','6'],['8','8']],String(cuantas),v=>{cuantas=+v;calcular();},'Visitas')]);};
 pintaSeg();pedir();
-abrirDialogo('Planificar visitas',h('div',{class:'campos'},h('p',{class:'full nota',style:'margin:0'},'Elijo las cuentas que más te conviene visitar cerca de tu salida: las que llevan más tiempo sin verse, con seguimiento o cotización pendiente y más volumen. Las ordeno para que hagas el mínimo de kilómetros.'),
+const nodo=h('div',{class:'campos'},h('p',{class:'full nota',style:'margin:0'},'Elijo las cuentas que más te conviene visitar cerca de tu salida: las que llevan más tiempo sin verse, con seguimiento o cotización pendiente y más volumen. Las ordeno para que hagas el mínimo de kilómetros.'),
 h('label',{class:'campo full'},h('span',null,'Día'),dia),h('label',{class:'campo full'},h('span',null,'Sales desde'),salida),segR,segN,
-h('label',{class:'campo full',style:'flex-direction:row;gap:8px;align-items:center'},conLeads,h('span',null,'Enseñarme también leads cerca de la ruta')),res),
-[{txt:'Cancelar',clase:'ghost'},{txt:'Añadir al plan',clase:'rojo',fn:()=>{if(!prop)return false;const sel=prop.ord.filter(q=>prop.marc.has(q.obj.id));if(!sel.length){toast('No hay visitas marcadas');return false;}
+h('label',{class:'full',style:'display:flex;gap:10px;align-items:center;font-size:14.5px'},conLeads,h('span',null,'Enseñarme también leads cerca de la ruta')),res);
+const anadir=()=>{if(!prop)return false;const sel=prop.ord.filter(q=>prop.marc.has(q.obj.id));if(!sel.length){toast('No hay visitas marcadas');return false;}
 const d=dia.value;const nuevos=sel.map(q=>({id:nid(),hecho:false,origen:'manual',tipo:'visita',cuentaId:q.obj.id,nombre:q.obj.nombre,texto:lugarVisita(q.obj)+' · '+q.c.why[0],dia:d,clave:'m:'+nid()}));
 for(const x of prop.leadsExtra)nuevos.push({id:nid(),hecho:false,origen:'manual',tipo:'lead',leadId:x.l.id,nombre:x.l.nombre,texto:'Pasar de paso (cerca de la ruta)',dia:d,clave:'m:'+nid()});
 if(!S.plan){const p=proponerPlan(null);p.items.push(...nuevos);guardarPlan(p);}else actualizarItems(items=>{items.push(...nuevos);});
-guardarConfig({salida:salida.value.trim()});toast(`${sel.length} visitas añadidas al ${DIAS[diasSemana().indexOf(d)]}`);}}],{ancho:1});
-calcular();});}
+guardarConfig({salida:salida.value.trim()});toast(`${sel.length} visitas añadidas al ${DIAS[diasSemana().indexOf(d)]}`);};
+calcular();return {nodo,anadir};}
+function dialogoPlanVisitas(){if(!puedeEscribir())return;cargarGeo().then(g=>{if(!g){toast('No se ha podido cargar el mapa');return;}
+const dias=diasSemana().filter(d=>d>=hoy());if(!dias.length){toast('Esta semana ya ha terminado');return;}
+const {nodo,anadir}=planVisitasCuerpo(g,dias);abrirDialogo('Planificar visitas',nodo,[{txt:'Cancelar',clase:'ghost'},{txt:'Añadir al plan',clase:'rojo',fn:anadir}],{ancho:1});});}
+function renderVisitas(){const cont=$('#visitas-cuerpo');if(!cont)return;
+if(!cont.querySelector('#pv-plan')){rc(cont,[h('section',{class:'caja',id:'pv-plan',style:'margin-bottom:14px'},h('p',{class:'nota'},'Cargando el mapa…')),h('div',{id:'pv-semana'})]);
+cargarGeo().then(g=>{const dias=diasSemana().filter(d=>d>=hoy());const box=$('#pv-plan');if(!box)return;if(!g){rc(box,h('p',{class:'nota'},'No se ha podido cargar el mapa.'));return;}
+if(!dias.length){rc(box,h('p',{class:'nota'},'Esta semana ya ha terminado. Mañana verás la siguiente.'));return;}
+const {nodo,anadir}=planVisitasCuerpo(g,dias);rc(box,[nodo,h('div',{class:'fila-btns',style:'margin-top:10px'},h('button',{class:'btn rojo',type:'button',onclick:()=>{if(!puedeEscribir())return;anadir();}},ic('check'),'Añadir al plan'))]);});}
+const its=(S.plan?.items||[]).filter(i=>i.tipo==='visita'&&!i.cancelada);const dias=diasSemana();
+rc($('#pv-semana'),h('section',{class:'caja'},h('h2',{class:'h2s'},'Visitas de esta semana'),its.length?dias.map((d,k)=>{const v=its.filter(i=>i.dia===d);return v.length?h('div',null,h('h3',{class:'h3s'},DIAS[k]+' '+fechaCorta(d)),h('ul',{class:'items'},v.map(x=>filaItem(x,dias)))):null;}):h('p',{class:'nota'},'Todavía no tienes visitas esta semana. Elige día y radio arriba y añade las propuestas.')));}
+RENDER.visitas=renderVisitas;
 </script>
 <script>
 /* js/ruta.js · optimizar la ruta de un día */
@@ -3181,7 +3194,7 @@ ruta();init();
 /* shell.js — armazón tipo app: barras, menú «Más», portada de Hoy, conexión y bienvenida. */
 'use strict';
 (function(){
-const TITULOS={plan:'Hoy',hacer:'Hacer',leads:'Leads',cuentas:'My Accounts',mercado:'Mercado',mapa:'Mapa',panel:'Panel',bloqueadas:'Bloqueadas',importar:'Importar'};
+const TITULOS={plan:'Hoy',hacer:'Hacer',visitas:'Visitas',leads:'Leads',cuentas:'My Accounts',mercado:'Mercado',mapa:'Mapa',panel:'Panel',bloqueadas:'Bloqueadas',importar:'Importar'};
 const EN_MAS=['mapa','panel','bloqueadas','importar'];
 const lsG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch{return d;}};
 const lsS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
@@ -3241,7 +3254,7 @@ render=function(){_render();try{pintarHero();pintarBarras();}catch(e){console.wa
 /* ---------- menú «Más» ---------- */
 function abrirMas(){const m=$('#mas');const n=$('#n-bloq')?.textContent||'0';
   const tile=(c,i,t,sub,fn,extra)=>h('button',{type:'button',onclick:()=>{cerrarMas();fn();}},h('span',{class:'bola '+c},ic(i)),h('span',{class:'tt'},t,sub?h('small',null,sub):null),extra||null);
-  const tiles=[tile('c1','map','Mapa','Cerca de ti',()=>irA('mapa')),tile('c2','panel','Panel','Embudo y volumen',()=>irA('panel')),
+  const tiles=[tile('c1','map','Mapa','Cerca de ti',()=>irA('mapa')),tile('c2','globe','Mercado','Informe',()=>irA('mercado')),tile('c2','panel','Panel','Embudo y volumen',()=>irA('panel')),
     tile('c3','lock','Bloqueadas','De compañeros',()=>irA('bloqueadas'),n!=='0'?h('b',{class:'n'},n):null),tile('c4','subir','Importar','Excel, CSV o PDF',()=>irA('importar')),
     tile('c5','car','Modo coche','Botones grandes',abrirCoche),tile('c6','gear','Ajustes','Objetivo y pausa',dialogoAjustes),
     tile('c9','nube','Conexión','Datos y copias',dialogoConexion),tile('c8','globe','Pedir leads','A Claude',()=>{irA('leads');dialogoLeadsInternet();})];
