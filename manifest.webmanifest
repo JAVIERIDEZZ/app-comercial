@@ -1,0 +1,21 @@
+{
+  "name": "App del comercial",
+  "short_name": "Comercial",
+  "description": "Leads, cuentas, plan y mercado del comercial de transporte internacional.",
+  "lang": "es",
+  "start_url": "./#plan",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f4f9",
+  "theme_color": "#2357e8",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Leads", "url": "./#leads"},
+    {"name": "My Accounts", "url": "./#cuentas"},
+    {"name": "Mercado", "url": "./#mercado"}
+  ]
+}
