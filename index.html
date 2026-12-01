@@ -83,11 +83,11 @@ main{max-width:1180px;margin:0 auto;padding:0 16px calc(var(--tab) + 110px + env
 .aviso div{background:var(--warn-soft);color:var(--ink);border-radius:14px;padding:10px 14px;font-weight:500}
 
 /* barra inferior (móvil) */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;
   background:var(--panel);background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);
   border-top:1px solid var(--rule2);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px var(--shadow)}
 .tabbar a,.tabbar button{all:unset;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;cursor:pointer;color:var(--mute);font-size:11.5px;font-weight:700;letter-spacing:.01em;position:relative;border-radius:14px}
-.tabbar .tb-ic{width:56px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background .18s}
+.tabbar .tb-ic{width:48px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background .18s}
 .tabbar .tb-ic .ic{width:22px;height:22px}
 .tabbar .on{color:var(--brand-ink)}
 .tabbar .on .tb-ic{background:var(--brand-soft)}
@@ -753,7 +753,8 @@ tr.bloq .nombre .ic{width:16px;height:16px}
   <div class="side-brand"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="16.5" width="10" height="8" rx="1.8" fill="#fff"/><rect x="17" y="16.5" width="10" height="8" rx="1.8" fill="#fff" fill-opacity=".72"/><rect x="11" y="6.5" width="10" height="8" rx="1.8" fill="#fff" fill-opacity=".9"/><path d="M4 27.5h24" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/></svg></span><div><b>App del comercial</b><small>País Vasco · Cantabria · Castilla y León</small></div></div>
   <nav aria-label="Secciones">
     <a href="#plan" id="tab-plan"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span>Hoy</a>
-    <a href="#leads" id="tab-leads"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/></svg></span>Leads <b id="n-leads">0</b></a>
+    <a href="#hacer" id="tab-hacer"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6.5h10.5M9 12h10.5M9 17.5h10.5"/><path d="M3.8 6.3l1.4 1.4 2.4-2.6M3.8 11.8l1.4 1.4 2.4-2.6M3.8 17.3l1.4 1.4 2.4-2.6"/></svg></span>Hacer <b id="n-hacer">0</b></a>
+<a href="#leads" id="tab-leads"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/></svg></span>Leads <b id="n-leads">0</b></a>
     <a href="#cuentas" id="tab-cuentas"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20.5h16M6 20.5V5.5A1.5 1.5 0 0 1 7.5 4h6A1.5 1.5 0 0 1 15 5.5v15M15 9.5h3.5A1.5 1.5 0 0 1 20 11v9.5M9 8h3M9 11.5h3M9 15h3"/></svg></span>My Accounts <b id="n-cuentas">0</b></a>
     <a href="#mercado" id="tab-mercado"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 17l5-5.5 4 3.5 7.5-8"/><path d="M15.5 7H20v4.5"/></svg></span>Mercado</a>
     <a href="#mapa" id="tab-mapa"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>Mapa</a>
@@ -801,7 +802,8 @@ tr.bloq .nombre .ic{width:16px;height:16px}
     <div class="seg tabs-leads" id="leads-tabs" role="group" aria-label="Producto"></div>
     <div id="leads-cuerpo"></div>
   </section>
-  <section id="v-mapa" class="view" hidden>
+  <section id="v-hacer" class="view" hidden> <div class="head"><div><h1>Hacer</h1><p class="sub">Lo que toca hoy, por orden de importancia.</p></div></div> <div id="hacer-cuerpo"></div> </section>
+<section id="v-mapa" class="view" hidden>
     <div class="head"><div><h1>Mapa</h1><p class="sub">Tus cuentas, tus leads y las bloqueadas en la zona. Pulsa un punto para ver qué tienes cerca.</p></div></div>
     <div id="mapa-cuerpo"></div>
   </section>
@@ -865,7 +867,8 @@ tr.bloq .nombre .ic{width:16px;height:16px}
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Secciones">
   <a href="#plan" data-v="plan"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span></span>Hoy</a>
-  <a href="#leads" data-v="leads"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/></svg></span></span>Leads<b class="tb-n" id="tb-n-leads" hidden></b></a>
+  <a href="#hacer" data-v="hacer"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6.5h10.5M9 12h10.5M9 17.5h10.5"/><path d="M3.8 6.3l1.4 1.4 2.4-2.6M3.8 11.8l1.4 1.4 2.4-2.6M3.8 17.3l1.4 1.4 2.4-2.6"/></svg></span></span>Hacer<b class="tb-n" id="tb-n-hacer" hidden></b></a>
+<a href="#leads" data-v="leads"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/></svg></span></span>Leads<b class="tb-n" id="tb-n-leads" hidden></b></a>
   <a href="#cuentas" data-v="cuentas"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20.5h16M6 20.5V5.5A1.5 1.5 0 0 1 7.5 4h6A1.5 1.5 0 0 1 15 5.5v15M15 9.5h3.5A1.5 1.5 0 0 1 20 11v9.5M9 8h3M9 11.5h3M9 15h3"/></svg></span></span>Cuentas</a>
   <a href="#mercado" data-v="mercado"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 17l5-5.5 4 3.5 7.5-8"/><path d="M15.5 7H20v4.5"/></svg></span></span>Mercado</a>
   <button type="button" id="tb-mas" data-v="mas" aria-haspopup="dialog"><span class="tb-ic"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></span></span>Más</button>
@@ -1236,7 +1239,7 @@ const PROV_N=PROVS.map(p=>p.n);
 const ESTADOS=[['sin_contactar','Sin contactar'],['contactado','Contactado'],['oferta','Oferta enviada'],['prueba','En prueba'],['activo','Cliente activo'],['competencia','En competencia'],['perdido','Perdido']];
 const ESTADO_TXT=Object.fromEntries(ESTADOS);
 const TAMANOS=[['grande','Grande'],['mediana','Mediana'],['pequeña','Pequeña']];
-const VISTAS=['plan','cuentas','leads','mercado','mapa','panel','bloqueadas','importar'];
+const VISTAS=['plan','hacer','cuentas','leads','mercado','mapa','panel','bloqueadas','importar'];
 const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const CONFIG_DEF={modo:'captacion',objetivoLeads:25,diasDormido:45,pausaBusqueda:false,pausaHasta:null,margenTEU:null,margenTon:null};
@@ -1455,7 +1458,7 @@ function render(){
   for(const v of VISTAS){const s=$('#v-'+v);if(s)s.hidden=S.view!==v;const t=$('#tab-'+v);if(!t)continue;if(S.view===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');}
   $('#n-cuentas').textContent=mias().length;$('#n-bloq').textContent=bloqs().length;
   const nl=[...S.leads.values()].filter(l=>(l.estado||'nuevo')==='nuevo'&&!leadOculto(l)).length;$('#n-leads').textContent=nl;
-  renderAviso();
+  renderAviso();if(typeof badgeHacer==='function')badgeHacer();
   const f=RENDER[S.view];if(f)f();}
 function renderAviso(){const el=$('#aviso');let m='';
   if(S.sinDb&&!window.ACRuntime)m='No se ha podido arrancar el almacenamiento de la app.';
@@ -2614,20 +2617,95 @@ function seccionCompetencia(arr){const m={};for(const a of arr){const t=(a.trans
   return h('section',{class:'caja'},h('h2',{class:'h2s'},'Contra quién compites'),filas.length?h('div',{class:'scrollx'},h('table',{class:'tabla-s'},h('thead',null,h('tr',null,h('th',null,'Transitario'),h('th',{class:'num'},'Cuentas'),h('th',{class:'num'},'TEU/año'),h('th',null,'Tráficos'))),
     h('tbody',null,filas.map(f=>h('tr',null,h('td',null,f.n),h('td',{class:'num'},String(f.c)),h('td',{class:'num'},f.pot?fmt(f.pot):'—'),h('td',null,[...f.traf].slice(0,3).join(', ')||'—')))))):h('p',{class:'nota'},'Apunta el transitario actual en cada ficha y aquí verás contra quién compites más y en qué tráficos.'));}
 function dialogoAjustes(){const c={...CONFIG_DEF,...S.config};let modo=c.modo;
-  const obj=h('input',{class:'in',inputmode:'numeric',value:String(c.objetivoLeads??25)});const dorm=h('input',{class:'in',inputmode:'numeric',value:String(c.diasDormido??45)});
+  const obj=h('input',{class:'in',inputmode:'numeric',value:String(c.objetivoLeads??25)});const llam=h('input',{class:'in',inputmode:'numeric',value:String(c.llamadasDia??5)});const dorm=h('input',{class:'in',inputmode:'numeric',value:String(c.diasDormido??45)});
   const mT=h('input',{class:'in',inputmode:'decimal',value:c.margenTEU!=null?numInput(c.margenTEU):'',placeholder:'€ por TEU'});const mA=h('input',{class:'in',inputmode:'decimal',value:c.margenTon!=null?numInput(c.margenTon):'',placeholder:'€ por tonelada'});
   const pausa=h('select',{class:'in'},opciones([['no','Activas'],['semana','En pausa hasta el lunes'],['siempre','En pausa hasta que las reactive']],c.pausaBusqueda?(c.pausaHasta?'semana':'siempre'):'no'));
   abrirDialogo('Ajustes',h('div',{class:'campos'},
     h('div',{class:'full'},h('span',{class:'lbl'},'Modo de la semana'),segmento([['captacion','Captación: muchos leads'],['tranquilo','Tranquilo: pocos leads']],modo,v=>{modo=v;},'Modo')),
     h('label',{class:'campo'},h('span',null,'Leads nuevos por semana (tandas automáticas)'),obj),h('label',{class:'campo'},h('span',null,'Días sin contacto para «cliente dormido»'),dorm),
-    h('label',{class:'campo full'},h('span',null,'Tandas automáticas de leads y verificación'),pausa),
+    h('label',{class:'campo'},h('span',null,'Leads a llamar cada día (pestaña Hacer)'),llam),h('label',{class:'campo full'},h('span',null,'Tandas automáticas de leads y verificación'),pausa),
     h('p',{class:'full nota',style:'margin:0'},'En pausa, las tandas de la noche y del fin de semana no hacen nada y te dejan libre el cupo de Claude.'),
     h('label',{class:'campo'},h('span',null,'Margen medio marítimo'),mT),h('label',{class:'campo'},h('span',null,'Margen medio aéreo'),mA)),
     [{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:()=>{const pv=pausa.value;
-      guardarConfig({modo,objetivoLeads:Math.max(0,Math.min(200,Math.round(num(obj.value)??25))),diasDormido:Math.max(7,Math.min(365,Math.round(num(dorm.value)??45))),margenTEU:num(mT.value),margenTon:num(mA.value),
+      guardarConfig({modo,objetivoLeads:Math.max(0,Math.min(200,Math.round(num(obj.value)??25))),llamadasDia:Math.max(0,Math.min(50,Math.round(num(llam.value)??5))),diasDormido:Math.max(7,Math.min(365,Math.round(num(dorm.value)??45))),margenTEU:num(mT.value),margenTon:num(mA.value),
         pausaBusqueda:pv!=='no',pausaHasta:pv==='semana'?sumarDias(lunesDe(),7):null});toast('Ajustes guardados');}}],{ancho:1});}
 function estadoPausa(){const c=S.config;if(!c.pausaBusqueda)return null;if(c.pausaHasta&&c.pausaHasta<=hoy())return null;return c.pausaHasta?'hasta el '+fechaCorta(c.pausaHasta):'hasta que la reactives';}
 
+</script>
+<script>
+/* js/hacer.js · pestaña «Hacer»: lo que toca hoy */
+RENDER.hacer=renderHacer;
+function hacerLista(){const H=hoy(),cfg=S.config||{};const dd=Number(cfg.diasDormido)||45;const nL=cfg.llamadasDia!=null?Number(cfg.llamadasDia):5;
+const venc=[],proximos=[],dorm=[],comp=[],proy=[];
+for(const a of mias()){
+for(const s of a.seguimientos||[])if(!s.hecho&&s.fecha&&s.fecha<=H)venc.push({k:'seg',a,txt:s.texto||'Seguimiento',fecha:s.fecha,ref:s.id});
+for(const c of a.cotizaciones||[])if(c.estado==='enviada'&&c.seguimiento&&c.seguimiento<=H&&!c.seguimientoHecho)venc.push({k:'cot',a,txt:`Pregunta por la cotización${c.ruta?' '+c.ruta:''} del ${fechaCorta(c.fecha)}`,fecha:c.seguimiento,ref:c.id});
+for(const l of a.licitaciones||[]){const d=l.fecha?diasEntre(H,l.fecha):-1;if(d>=0&&d<=42&&!l.avisada)proximos.push({k:'lic',a,txt:`Licita o renueva el ${fecha(l.fecha)}${l.texto?': '+l.texto:''}`,d});}
+const u=ultimoContacto(a)||a.creado;const n=u?diasEntre(String(u).slice(0,10),H):999;
+if(['activo','oferta','prueba','contactado'].includes(a.estado)&&n>=dd)dorm.push({a,n});
+else if(a.estado==='competencia'&&n>=30)comp.push({a,n});
+else if(a.proyectos&&n>=21&&a.estado!=='perdido')proy.push({a,n});}
+const pot=x=>potencia(x.a);dorm.sort((x,y)=>pot(y)-pot(x)||y.n-x.n);comp.sort((x,y)=>pot(y)-pot(x));proy.sort((x,y)=>y.n-x.n);
+venc.sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));proximos.sort((x,y)=>x.d-y.d);
+const visitas=(S.plan?.items||[]).filter(i=>i.tipo==='visita'&&!i.hecho&&!i.cancelada&&i.dia&&i.dia<=H);
+let hechas=[];try{hechas=JSON.parse(localStorage.getItem('ac.hacerHoy.'+H)||'[]');}catch{}
+const hechasHoy=new Set(hechas);
+const leads=leadsVisibles().sort((a,b)=>(b.confianza||0)-(a.confianza||0));
+const llamados=hechas.filter(x=>x[0]==='l').length;
+const hoyLeads=leads.filter(l=>!hechasHoy.has('l'+l.id)).slice(0,Math.max(0,nL-llamados));
+return {H,venc,proximos,dorm,comp,proy,visitas,hoyLeads,nL,llamados,totalLeads:leads.length,hechasHoy};}
+function hacerContador(){try{const L=hacerLista();return L.venc.length+L.visitas.length+Math.min(L.dorm.filter(x=>!L.hechasHoy.has('c'+x.a.id)).length,5)+L.hoyLeads.length;}catch{return 0;}}
+function badgeHacer(){const n=hacerContador();const b=$('#tb-n-hacer');if(b){b.hidden=!n;b.textContent=n>99?'99+':String(n);}const m=$('#n-hacer');if(m)m.textContent=n;}
+function hacerMarcar(clave){const k='ac.hacerHoy.'+hoy();let a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]');}catch{}if(!a.includes(clave))a.push(clave);try{localStorage.setItem(k,JSON.stringify(a));}catch{}programarRender();}
+function dialogoLlamada(a){const nota=h('textarea',{class:'in',rows:3,placeholder:'Qué os habéis dicho (opcional)'});const prox=h('input',{class:'in',type:'date'});
+abrirDialogo('Registrar llamada · '+a.nombre,h('div',{class:'campos'},h('label',{class:'campo full'},h('span',null,'Resumen'),nota),h('label',{class:'campo full'},h('span',null,'Volver a llamar el (opcional)'),prox)),
+[{txt:'Cancelar',clase:'ghost'},{txt:'No contesta',clase:'ghost',fn:()=>{const cur=S.cuentas.get(a.id)||a;guardar(a.id,{historial:[...(cur.historial||[]),entrada('Llamada sin respuesta.','llamada')]},true);hacerMarcar('c'+a.id);toast('Anotado: no contesta');}},
+{txt:'Guardar llamada',clase:'rojo',fn:()=>{const cur=S.cuentas.get(a.id)||a;const patch={historial:[...(cur.historial||[]),entrada(nota.value.trim()||'Llamada.','llamada')]};
+if(prox.value)patch.seguimientos=[...(cur.seguimientos||[]),{id:nid(),fecha:prox.value,texto:'Volver a llamar',hecho:false,origen:'manual'}];
+guardar(a.id,patch,true);hacerMarcar('c'+a.id);toast('Llamada guardada');}}],{ancho:1});}
+function telPrincipal(a){const t=a.telefono||(a.contactos||[]).map(c=>c.telefono).find(Boolean);return t?telEl(t):null;}
+function hacerFilaCuenta(a,txt,extra){return h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('button',{class:'lnk-n',type:'button',onclick:()=>abrirFicha(a.id)},a.nombre),h('span',{class:'badge'},ESTADO_TXT[a.estado]||'')),
+h('div',{class:'item-x'},txt),h('div',{class:'item-acc'},telPrincipal(a),h('button',{class:'btn ghost mini',type:'button',onclick:()=>dialogoLlamada(a)},'Registrar llamada'),extra||null)));}
+function hacerSeccion(titulo,nota,filas,vacio){return h('section',{class:'caja',style:'margin-bottom:14px'},h('h2',{class:'h2s'},titulo),nota?h('p',{class:'nota',style:'margin:0 0 8px'},nota):null,filas.length?h('ul',{class:'items'},filas):h('p',{class:'nota'},vacio||'Nada por aquí.'));}
+function hacerSemana(L,dorm){const dias=diasSemana().filter(d=>d>=L.H);const out=[];
+const items=S.plan?.items||[];const nL=L.nL;
+const leadsTodos=leadsVisibles().sort((a,b)=>(b.confianza||0)-(a.confianza||0)).filter(l=>!L.hechasHoy.has('l'+l.id));
+if(!dias.length)return [h('p',{class:'nota'},'Esta semana ya ha terminado. Mañana verás la siguiente.')];
+const porDia=3;let li=0;
+dias.forEach((d,j)=>{const idx=diasSemana().indexOf(d);const es=d===L.H;
+const vis=items.filter(i=>i.dia===d&&i.tipo==='visita'&&!i.hecho&&!i.cancelada);
+const otros=items.filter(i=>i.dia===d&&i.tipo!=='visita'&&i.tipo!=='lead'&&!i.hecho&&!i.cancelada);
+const segs=[];for(const a of mias()){for(const s of a.seguimientos||[])if(!s.hecho&&s.fecha&&(es?s.fecha<=d:s.fecha===d))segs.push({a,txt:s.texto||'Seguimiento'});
+for(const c of a.cotizaciones||[])if(c.estado==='enviada'&&c.seguimiento&&!c.seguimientoHecho&&(es?c.seguimiento<=d:c.seguimiento===d))segs.push({a,txt:`Cotización${c.ruta?' '+c.ruta:''}`});
+for(const l of a.licitaciones||[])if(l.fecha===d)segs.push({a,txt:'Licitación o renovación: '+(l.texto||'')});}
+const lds=es?L.hoyLeads:leadsTodos.slice(li,li+nL);if(!es)li+=nL;else li+=L.hoyLeads.length;
+const dm=dorm.slice(j*porDia,(j+1)*porDia);
+const filas=[];
+for(const i of vis)filas.push(h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('span',{class:'tipo t-visita'},'Visita'),i.nombre?h('button',{class:'lnk-n',type:'button',onclick:()=>{if(i.cuentaId&&S.cuentas.has(i.cuentaId))abrirFicha(i.cuentaId);}},i.nombre):null),h('div',{class:'item-x'},i.texto||''))));
+for(const x of segs)filas.push(h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('span',{class:'tipo'},'Seguimiento'),h('button',{class:'lnk-n',type:'button',onclick:()=>abrirFicha(x.a.id)},x.a.nombre)),h('div',{class:'item-x'},x.txt))));
+for(const i of otros)filas.push(h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('span',{class:'tipo t-'+i.tipo},TIPO_ITEM[i.tipo]||i.tipo),i.nombre?h('b',null,i.nombre):null),h('div',{class:'item-x'},i.texto||''))));
+for(const x of dm)filas.push(h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('span',{class:'tipo'},'Retomar'),h('button',{class:'lnk-n',type:'button',onclick:()=>abrirFicha(x.a.id)},x.a.nombre)),h('div',{class:'item-x'},x.n>900?'Sin contacto registrado':`${x.n} días sin hablar`))));
+for(const l of lds)filas.push(h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('span',{class:'tipo t-lead'},'Llamar lead'),h('b',null,l.nombre),h('span',{class:'badge'},(l.confianza||0)+' %')),h('div',{class:'item-x'},l.motivo||''))));
+out.push(h('section',{class:'dia'+(es?' es-hoy':''),style:'margin-bottom:12px'},h('h3',null,DIAS[idx],h('small',null,' '+fechaCorta(d)+(es?' · hoy':'')),h('span',{class:'badge'},filas.length+' cosas')),filas.length?h('ul',{class:'items'},filas):h('p',{class:'nota'},'Libre.')));});
+return out;}
+function renderHacer(){const cont=$('#hacer-cuerpo');if(!cont)return;const L=hacerLista();
+if(!S.cuentas.size&&!S.leads.size){rc(cont,h('p',{class:'cargando'},'Cargando tus datos…'));return;}
+const out=[];const dd=Number(S.config.diasDormido)||45;const noHecha=x=>!L.hechasHoy.has('c'+x.a.id);
+const dorm=L.dorm.filter(noHecha),comp=L.comp.filter(noHecha),proy=L.proy.filter(noHecha);
+const total=L.venc.length+L.visitas.length+Math.min(dorm.length,5)+L.hoyLeads.length;
+let vista='dia';try{vista=localStorage.getItem('ac.hacerVista')||'dia';}catch{}
+out.push(h('div',{style:'margin:0 0 12px'},segmento([['dia','Hoy'],['semana','Semana']],vista,v=>{try{localStorage.setItem('ac.hacerVista',v);}catch{}renderHacer();},'Vista')));
+if(vista==='semana'){rc(cont,[out[0],...hacerSemana(L,dorm)]);badgeHacer();return;}
+out.push(h('div',{class:'plan-resumen'},h('span',null,total?`Tienes ${total} cosa${total===1?'':'s'} por hacer hoy`:'Hoy no tienes nada pendiente. Buen día para captar.'),h('span',{class:'badge'},`Leads llamados hoy: ${L.llamados} de ${L.nL}`)));
+out.push(hacerSeccion('Vence hoy o está atrasado','Seguimientos y cotizaciones sin respuesta.',L.venc.map(v=>{const atras=diasEntre(v.fecha,L.H);return hacerFilaCuenta(v.a,`${v.txt}${atras>0?` · hace ${atras} día${atras===1?'':'s'}`:''}`,h('button',{class:'btn ok mini',type:'button',onclick:()=>{const cur=S.cuentas.get(v.a.id)||v.a;if(v.k==='seg')guardar(v.a.id,{seguimientos:(cur.seguimientos||[]).map(s=>s.id===v.ref?{...s,hecho:true}:s)},true);else guardar(v.a.id,{cotizaciones:(cur.cotizaciones||[]).map(c=>c.id===v.ref?{...c,seguimientoHecho:true}:c)},true);toast('Hecho');}},'Hecho'));}),'Todo al día.'));
+if(L.visitas.length)out.push(hacerSeccion('Visitas de hoy',null,L.visitas.map(i=>filaItem(i,diasSemana()))));
+out.push(hacerSeccion(`Llama hoy a estos leads (${L.hoyLeads.length})`,`Los mejores por confianza. Hay ${L.totalLeads} leads nuevos sin validar.`,L.hoyLeads.map(l=>h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},h('b',null,l.nombre),h('span',{class:'badge'},(l.confianza||0)+' %'),l.provincia?h('span',{class:'nota'},' '+l.provincia):null),
+h('div',{class:'item-x'},l.motivo||'Lead nuevo'),h('div',{class:'item-acc'},l.telefono?telEl(l.telefono,l.telefonoFuente):h('span',{class:'nota'},'Sin teléfono publicado'),h('button',{class:'btn ok mini',type:'button',onclick:()=>{validarTiene(l.id);hacerMarcar('l'+l.id);}},'Tiene'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>{dialogoNoTiene(l.id);hacerMarcar('l'+l.id);}},'No tiene'),h('button',{class:'btn ghost mini',type:'button',onclick:()=>hacerMarcar('l'+l.id)},'Ya llamado'))))),'No hay leads nuevos. Pídelos en Más → Pedir leads.'));
+out.push(hacerSeccion('Clientes sin hablar hace tiempo',`Más de ${dd} días sin contacto (primero los de más volumen).`,dorm.slice(0,8).map(x=>hacerFilaCuenta(x.a,x.n>900?'No hay ningún contacto registrado':`Llevas ${x.n} días sin hablar`)),'Ninguno. Estás al día.'));
+if(comp.length)out.push(hacerSeccion('Trabajan con la competencia','Más de 30 días: vuelve a intentarlo.',comp.slice(0,5).map(x=>hacerFilaCuenta(x.a,`Trabaja con ${x.a.transitario||'otro transitario'} · ${x.n>900?'sin contacto registrado':x.n+' días sin hablar'}`))));
+if(proy.length)out.push(hacerSeccion('Clientes de proyectos','Pregunta por proyectos nuevos.',proy.slice(0,5).map(x=>hacerFilaCuenta(x.a,x.n>900?'Sin contacto registrado':`${x.n} días sin hablar`))));
+if(L.proximos.length)out.push(hacerSeccion('Licitaciones y renovaciones próximas','Con 6 semanas de margen.',L.proximos.slice(0,6).map(p=>hacerFilaCuenta(p.a,`${p.txt} (en ${p.d} día${p.d===1?'':'s'})`))));
+rc(cont,out);badgeHacer();}
 </script>
 <script>
 /* js/ruta.js · optimizar la ruta de un día */
@@ -2959,7 +3037,7 @@ ruta();init();
 /* shell.js — armazón tipo app: barras, menú «Más», portada de Hoy, conexión y bienvenida. */
 'use strict';
 (function(){
-const TITULOS={plan:'Hoy',leads:'Leads',cuentas:'My Accounts',mercado:'Mercado',mapa:'Mapa',panel:'Panel',bloqueadas:'Bloqueadas',importar:'Importar'};
+const TITULOS={plan:'Hoy',hacer:'Hacer',leads:'Leads',cuentas:'My Accounts',mercado:'Mercado',mapa:'Mapa',panel:'Panel',bloqueadas:'Bloqueadas',importar:'Importar'};
 const EN_MAS=['mapa','panel','bloqueadas','importar'];
 const lsG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch{return d;}};
 const lsS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
