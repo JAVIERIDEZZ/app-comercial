@@ -2044,7 +2044,7 @@ function tarjetaLead(l){const c=l.confianza||0;const prod=l.producto||'ambos';
     h('div',{class:'lead-acc'},h('button',{class:'btn ok',type:'button',onclick:()=>validarTiene(l.id)},ic('check'),'Tiene'),
       h('button',{class:'btn ghost',type:'button',onclick:()=>dialogoNoTiene(l.id)},'No tiene'),
       h('button',{class:'btn ghost',type:'button',onclick:()=>dialogoAlPlan({leadId:l.id,nombre:l.nombre})},ic('cal'),'Al plan'),
-      h('button',{class:'ib',type:'button','aria-label':'Descartar sin llamar',title:'Descartar sin llamar',onclick:()=>descartarLead(l.id)},ic('x'))));}
+      h('button',{class:'btn ghost',type:'button',title:'Cliente de un compañero: pasa a Bloqueadas y no se vuelve a proponer',onclick:()=>bloquearLead(l.id)},ic('lock'),'Bloquear'),h('button',{class:'ib',type:'button','aria-label':'Descartar sin llamar',title:'Descartar sin llamar',onclick:()=>descartarLead(l.id)},ic('x'))));}
 function tarjetaDescartado(l){return h('article',{class:'lead desc'},h('div',{class:'lead-cab'},h('h3',null,l.nombre),h('span',{class:'badge'},MOTIVO_NO_TXT[l.motivoNo]||'Descartado')),
   h('div',{class:'meta'},[l.sector,l.provincia,l.validado?'el '+fecha(l.validado):null].filter(Boolean).join(' · ')),
   l.motivo?h('p',{class:'motivo'},h('b',null,'Se recomendó por: '),l.motivo):null,l.pagaOtro?h('p',{class:'nota'},'Paga el transporte: '+l.pagaOtro):null,l.notaNo?h('p',{class:'nota'},l.notaNo):null,
@@ -2070,6 +2070,13 @@ function dialogoNoTiene(id){const l=S.leads.get(id);if(!l)return;let motivo='sin
       if(motivo==='competencia'){try{const cid=await leadACuenta(l,'competencia');await guardarDoc('leads',id,{estado:'competencia',validado:ahora(),cuentaId:cid,notaNo:nota.value.trim()||null},true);marcarPlanHecho({leadId:id});toast(`«${l.nombre}» pasa a My Accounts como «en competencia»`);trasNo(l);}catch{toast('No se ha podido guardar.');}return;}
       await guardarDoc('leads',id,{estado:'no_tiene',motivoNo:motivo,pagaOtro:motivo==='no_paga'?(paga.value.trim()||null):null,notaNo:nota.value.trim()||null,validado:ahora()},true);marcarPlanHecho({leadId:id});
       toast(`«${l.nombre}» descartado: no se volverá a recomendar`);trasNo(l);}}]);}
+async function bloquearLead(id){const l=S.leads.get(id);if(!l||!puedeEscribir())return;
+  if(!confirm(`¿Bloquear «${l.nombre}»? La lleva otro compañero: pasa a Bloqueadas y no se te volverá a proponer.`))return;
+  try{const ya=buscarCuentaPorEmpresa(l);let cid;
+    if(ya){cid=ya.id;if(ya.tipo!=='bloqueada')await mover(ya.id,'bloqueada');}
+    else cid=await crear(cuentaBase({nombre:l.nombre,nkey:l.nkey||nkey(l.nombre),cif:normCif(l.cif)||null,provincia:l.provincia||null,ciudad:l.ciudad||null,sector:l.sector||null,productos:l.productos||null,web:limpiarWeb(l.web),telefono:l.telefono||null,tipo:'bloqueada',estado:'sin_contactar',origen:'lead',historial:[entrada('Bloqueada desde Leads: la lleva otro compañero.')]}));
+    await guardarDoc('leads',id,{cuentaId:cid,validado:ahora()},true);marcarPlanHecho({leadId:id});
+    toast(`«${l.nombre}» bloqueada`);}catch{toast('No se ha podido bloquear.');}}
 function descartarLead(id){const l=S.leads.get(id);if(!l)return;guardarDoc('leads',id,{estado:'descartado',motivoNo:'descartado',validado:ahora()},true);trasNo(l);
   toast(`«${l.nombre}» descartado`,{txt:'Deshacer',fn:()=>guardarDoc('leads',id,{estado:'nuevo',motivoNo:null,validado:null},true)});}
 /* --- generar leads --- */
@@ -3210,7 +3217,7 @@ tarjetaLead=function(l){const c=l.confianza||0;const prod=l.producto||'ambos';
       h('button',{class:'btn ok',type:'button',onclick:()=>validarTiene(l.id)},ic('check'),'Tiene'),
       h('button',{class:'btn ghost',type:'button',onclick:()=>dialogoNoTiene(l.id)},'No tiene'),
       h('button',{class:'btn ghost',type:'button',onclick:()=>dialogoAlPlan({leadId:l.id,nombre:l.nombre})},ic('cal'),'Al plan'),
-      h('button',{class:'ib',type:'button','aria-label':'Descartar sin llamar',title:'Descartar sin llamar',onclick:()=>descartarLead(l.id)},ic('x'))));};
+      h('button',{class:'btn ghost',type:'button',title:'Cliente de un compañero: pasa a Bloqueadas y no se vuelve a proponer',onclick:()=>bloquearLead(l.id)},ic('lock'),'Bloquear'),h('button',{class:'ib',type:'button','aria-label':'Descartar sin llamar',title:'Descartar sin llamar',onclick:()=>descartarLead(l.id)},ic('x'))));};
 const _tarjetaDescartado=tarjetaDescartado;
 tarjetaDescartado=function(l){const el=_tarjetaDescartado(l);const cab=el.querySelector('.lead-cab');if(cab)cab.prepend(avatar(l.nombre,'lock'));return el;};
 
