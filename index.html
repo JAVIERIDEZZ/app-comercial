@@ -1248,7 +1248,7 @@ const TAMANOS=[['grande','Grande'],['mediana','Mediana'],['pequeña','Pequeña']
 const VISTAS=['plan','hacer','visitas','cuentas','leads','mercado','mapa','panel','bloqueadas','importar'];
 const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const CONFIG_DEF={modo:'captacion',objetivoLeads:25,diasDormido:45,pausaBusqueda:false,pausaHasta:null,margenTEU:null,margenTon:null};
+const CONFIG_DEF={focoLeads:'mixto',focoPais:'',modo:'captacion',objetivoLeads:25,diasDormido:45,pausaBusqueda:false,pausaHasta:null,margenTEU:null,margenTon:null};
 const CAMPOS=[
   ['contacto',/^(persona( de)? contacto|contacto|interlocutor|contact( person| name)?|nombre (del |de )?contacto)/],
   ['cargo',/^(cargo|puesto|position|job title|title|role)\b/],
@@ -2137,6 +2137,14 @@ const TIPO_ITEM={seguimiento:'Seguimiento',licitacion:'Licitación',temporada:'T
 RENDER.plan=renderPlan;
 const diasSemana=()=>{const l=lunesPlan();return [0,1,2,3,4].map(i=>sumarDias(l,i));};
 function potencia(a){const m=tot(a,'mar'),x=tot(a,'aer');return m.pot+x.pot*4+m.gan+x.gan*4;}
+const ASIA_PAISES=['China','India','Vietnam','Tailandia','Indonesia','Malasia','Singapur','Corea del Sur','Japón','Taiwán','Bangladés','Pakistán','Sri Lanka','Filipinas','Camboya','Hong Kong','Asia'];
+function esAsia(l){const t=fold(listaPaises(l.paises)+' '+(l.traficos||''));return ASIA_PAISES.some(p=>t.includes(fold(p)));}
+function puntoFoco(l){const c=S.config||{};const f=c.focoLeads||'mixto';if(f==='mixto')return 0;const s=l.sentido||'ambos';
+  if(f==='import')return (s==='importacion'||s==='ambos')&&esAsia(l)?1:0;
+  if(f==='export'){if(!(s==='exportacion'||s==='ambos'))return 0;const p=paisCanon(c.focoPais);if(!p)return 1;return paisesLead(l).includes(p)?2:0;}
+  return 0;}
+const ordenFoco=(a,b)=>puntoFoco(b)-puntoFoco(a)||(b.confianza||0)-(a.confianza||0);
+function textoFoco(){const c=S.config||{};if(c.focoLeads==='import')return 'importación desde Asia';if(c.focoLeads==='export')return c.focoPais?'exportación a '+(paisCanon(c.focoPais)||c.focoPais):'exportación';return null;}
 function proponerPlan(prev){const dias=diasSemana(),lunes=dias[0],domingo=sumarDias(lunes,6),H=hoy();
   const fuera=new Set(prev?.diasFuera||[]);const libres=dias.filter(d=>!fuera.has(d)&&d>=(H>dias[4]?dias[0]:H));const libresTodos=dias.filter(d=>!fuera.has(d));
   const modo=S.config.modo||'captacion';const items=[];const claves=new Set();
@@ -2163,7 +2171,7 @@ function proponerPlan(prev){const dias=diasSemana(),lunes=dias[0],domingo=sumarD
   const fijos=items.filter(i=>!i.hecho&&i.tipo!=='lead').length;const base=modo==='captacion'?15:5;
   const nLeads=Math.max(modo==='captacion'?4:2,Math.round(base*libresTodos.length/5-fijos*.5));
   const yaLead=new Set(items.filter(i=>i.leadId).map(i=>i.leadId));
-  leadsVisibles().filter(l=>!yaLead.has(l.id)).sort((a,b)=>(b.confianza||0)-(a.confianza||0)).slice(0,libresTodos.length?nLeads:0).forEach(l=>add({tipo:'lead',leadId:l.id,nombre:l.nombre,texto:l.motivo||'Lead nuevo'}));
+  leadsVisibles().filter(l=>!yaLead.has(l.id)).sort(ordenFoco).slice(0,libresTodos.length?nLeads:0).forEach(l=>add({tipo:'lead',leadId:l.id,nombre:l.nombre,texto:l.motivo||'Lead nuevo'}));
   const carga={};for(const d of dias)carga[d]=items.filter(i=>i.dia===d&&!i.hecho).length;
   const libreDesde=d=>libres.find(x=>x>=d)||libres[libres.length-1]||null;
   for(const i of items){if(i.dia||i.hecho)continue;let d=null;
@@ -2638,15 +2646,18 @@ function seccionCompetencia(arr){const m={};for(const a of arr){const t=(a.trans
 function dialogoAjustes(){const c={...CONFIG_DEF,...S.config};let modo=c.modo;
   const obj=h('input',{class:'in',inputmode:'numeric',value:String(c.objetivoLeads??25)});const llam=h('input',{class:'in',inputmode:'numeric',value:String(c.llamadasDia??10)});const durV=h('input',{class:'in',inputmode:'numeric',value:String(c.duracionVisita??30)});const dorm=h('input',{class:'in',inputmode:'numeric',value:String(c.diasDormido??45)});
   const mT=h('input',{class:'in',inputmode:'decimal',value:c.margenTEU!=null?numInput(c.margenTEU):'',placeholder:'€ por TEU'});const mA=h('input',{class:'in',inputmode:'decimal',value:c.margenTon!=null?numInput(c.margenTon):'',placeholder:'€ por tonelada'});
+  const foco=h('select',{class:'in'},opciones([['mixto','Un poco de todo'],['import','Importación (casi siempre Asia)'],['export','Exportación a un país']],c.focoLeads||'mixto'));
+  const focoPais=h('input',{class:'in',value:c.focoPais||'',placeholder:'País de destino, p. ej. EE. UU.'});
   const pausa=h('select',{class:'in'},opciones([['no','Activas'],['semana','En pausa hasta el lunes'],['siempre','En pausa hasta que las reactive']],c.pausaBusqueda?(c.pausaHasta?'semana':'siempre'):'no'));
   abrirDialogo('Ajustes',h('div',{class:'campos'},
     h('div',{class:'full'},h('span',{class:'lbl'},'Modo de la semana'),segmento([['captacion','Captación: muchos leads'],['tranquilo','Tranquilo: pocos leads']],modo,v=>{modo=v;},'Modo')),
     h('label',{class:'campo'},h('span',null,'Leads nuevos por semana (tandas automáticas)'),obj),h('label',{class:'campo'},h('span',null,'Días sin contacto para «cliente dormido»'),dorm),
     h('label',{class:'campo'},h('span',null,'Leads a llamar cada día (pestaña Hacer)'),llam),h('label',{class:'campo'},h('span',null,'Duración media de una visita (minutos)'),durV),h('label',{class:'campo full'},h('span',null,'Tandas automáticas de leads y verificación'),pausa),
     h('p',{class:'full nota',style:'margin:0'},'En pausa, las tandas de la noche y del fin de semana no hacen nada y te dejan libre el cupo de Claude.'),
+    h('label',{class:'campo'},h('span',null,'Qué me recomiendas hoy'),foco),h('label',{class:'campo'},h('span',null,'País de exportación (si eliges exportación)'),focoPais),
     h('label',{class:'campo'},h('span',null,'Margen medio marítimo'),mT),h('label',{class:'campo'},h('span',null,'Margen medio aéreo'),mA)),
     [{txt:'Cancelar',clase:'ghost'},{txt:'Guardar',clase:'rojo',fn:()=>{const pv=pausa.value;
-      guardarConfig({modo,objetivoLeads:Math.max(0,Math.min(200,Math.round(num(obj.value)??25))),llamadasDia:Math.max(0,Math.min(50,Math.round(num(llam.value)??10))),duracionVisita:Math.max(5,Math.min(240,Math.round(num(durV.value)??30))),diasDormido:Math.max(7,Math.min(365,Math.round(num(dorm.value)??45))),margenTEU:num(mT.value),margenTon:num(mA.value),
+      guardarConfig({focoLeads:foco.value,focoPais:focoPais.value.trim(),modo,objetivoLeads:Math.max(0,Math.min(200,Math.round(num(obj.value)??25))),llamadasDia:Math.max(0,Math.min(50,Math.round(num(llam.value)??10))),duracionVisita:Math.max(5,Math.min(240,Math.round(num(durV.value)??30))),diasDormido:Math.max(7,Math.min(365,Math.round(num(dorm.value)??45))),margenTEU:num(mT.value),margenTon:num(mA.value),
         pausaBusqueda:pv!=='no',pausaHasta:pv==='semana'?sumarDias(lunesDe(),7):null});toast('Ajustes guardados');}}],{ancho:1});}
 function estadoPausa(){const c=S.config;if(!c.pausaBusqueda)return null;if(c.pausaHasta&&c.pausaHasta<=hoy())return null;return c.pausaHasta?'hasta el '+fechaCorta(c.pausaHasta):'hasta que la reactives';}
 
@@ -2772,7 +2783,7 @@ h('div',{class:'item-x'},txt),h('div',{class:'item-acc'},telPrincipal(a),h('butt
 function hacerSeccion(titulo,nota,filas,vacio){return h('section',{class:'caja',style:'margin-bottom:14px'},h('h2',{class:'h2s'},titulo),nota?h('p',{class:'nota',style:'margin:0 0 8px'},nota):null,filas.length?h('ul',{class:'items'},filas):h('p',{class:'nota'},vacio||'Nada por aquí.'));}
 function hacerSemana(L,dorm){const dias=diasSemana().filter(d=>d>=L.H);const out=[];
 const items=S.plan?.items||[];const nL=L.nL;
-const leadsTodos=leadsVisibles().sort((a,b)=>(b.confianza||0)-(a.confianza||0)).filter(l=>!L.hechasHoy.has('l'+l.id));
+const leadsTodos=leadsVisibles().sort(ordenFoco).filter(l=>!L.hechasHoy.has('l'+l.id));
 if(!dias.length)return [h('p',{class:'nota'},'Esta semana ya ha terminado. Mañana verás la siguiente.')];
 const porDia=3;let li=0;
 dias.forEach((d,j)=>{const idx=diasSemana().indexOf(d);const es=d===L.H;
@@ -2798,6 +2809,9 @@ const dorm=L.dorm.filter(noHecha),comp=L.comp.filter(noHecha),proy=L.proy.filter
 const total=L.venc.length+L.visitas.length+Math.min(dorm.length,5)+L.hoyLeads.length;
 let vista='dia';try{vista=localStorage.getItem('ac.hacerVista')||'dia';}catch{}
 out.push(h('div',{style:'margin:0 0 12px'},segmento([['dia','Hoy'],['semana','Semana']],vista,v=>{try{localStorage.setItem('ac.hacerVista',v);}catch{}renderHacer();},'Vista')));
+const fSel=h('select',{class:'in','aria-label':'Qué leads me recomiendas'},opciones([['mixto','Leads: un poco de todo'],['import','Leads: importación (Asia)'],['export','Leads: exportación a un país']],S.config.focoLeads||'mixto'));
+fSel.addEventListener('change',()=>{const v=fSel.value;let pa=S.config.focoPais||'';if(v==='export'){const r=prompt('¿A qué país? (por ejemplo, EE. UU.)',pa||'EE. UU.');if(r!==null)pa=r.trim();}guardarConfig({focoLeads:v,focoPais:pa});toast(v==='mixto'?'Recomendación de leads: un poco de todo':v==='import'?'Te recomiendo leads de importación desde Asia':'Te recomiendo leads de exportación'+(pa?' a '+pa:''));});
+out.push(h('div',{style:'margin:0 0 12px'},fSel));
 if(vista==='semana'){rc(cont,[out[0],...hacerSemana(L,dorm)]);badgeHacer();return;}
 out.push(h('div',{class:'plan-resumen'},h('span',null,total?`Tienes ${total} cosa${total===1?'':'s'} por hacer hoy`:'Hoy no tienes nada pendiente. Buen día para captar.'),h('span',{class:'badge'},`Leads llamados hoy: ${L.llamados} de ${L.nL}`)));
 out.push(hacerSeccion('Vence hoy o está atrasado','Seguimientos y cotizaciones sin respuesta.',L.venc.map(v=>{const atras=diasEntre(v.fecha,L.H);return hacerFilaCuenta(v.a,`${v.txt}${atras>0?` · hace ${atras} día${atras===1?'':'s'}`:''}`,h('button',{class:'btn ok mini',type:'button',onclick:()=>{const cur=S.cuentas.get(v.a.id)||v.a;if(v.k==='seg')guardar(v.a.id,{seguimientos:(cur.seguimientos||[]).map(s=>s.id===v.ref?{...s,hecho:true}:s)},true);else guardar(v.a.id,{cotizaciones:(cur.cotizaciones||[]).map(c=>c.id===v.ref?{...c,seguimientoHecho:true}:c)},true);toast('Hecho');}},'Hecho'));}),'Todo al día.'));
