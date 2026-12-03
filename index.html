@@ -3176,7 +3176,7 @@ tarjetaLead=function(l){const c=l.confianza||0;const prod=l.producto||'ambos';
   const paises=listaPaises(l.paises);const tel=l.telefono?telLimpio(l.telefono):null;const web=l.web&&limpiarWeb(l.web);
   return h('article',{class:'lead p-'+prod},
     h('div',{class:'lead-cab'},avatar(l.nombre,'p-'+prod),
-      h('div',{class:'lead-tit'},h('h3',null,l.nombre),h('div',{class:'meta'},[l.sector,lugar].filter(Boolean).join(' · '))),anillo(c)),
+      h('div',{class:'lead-tit'},h('h3',null,l.nombre),h('div',{class:'meta'},[l.sector,lugar].filter(Boolean).join(' · ')),h('div',{class:'meta'},'CIF: '+(l.cif||'sin CIF'))),anillo(c)),
     h('div',{class:'badges'},h('span',{class:'badge prod'},ic(prod==='aereo'?'plane':'ship'),PRODUCTO_TXT[prod]),l.sentido?h('span',{class:'badge'},SENTIDO_TXT[l.sentido]):null,
       paises?h('span',{class:'badge dest'},ic('globe'),paises):null,
       l.tamano?h('span',{class:'badge'},tamTxt(l.tamano)):null,l.proyectos?h('span',{class:'badge'},'Proyectos'):null,
