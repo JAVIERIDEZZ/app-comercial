@@ -2070,6 +2070,26 @@ function dialogoNoTiene(id){const l=S.leads.get(id);if(!l)return;let motivo='sin
       if(motivo==='competencia'){try{const cid=await leadACuenta(l,'competencia');await guardarDoc('leads',id,{estado:'competencia',validado:ahora(),cuentaId:cid,notaNo:nota.value.trim()||null},true);marcarPlanHecho({leadId:id});toast(`«${l.nombre}» pasa a My Accounts como «en competencia»`);trasNo(l);}catch{toast('No se ha podido guardar.');}return;}
       await guardarDoc('leads',id,{estado:'no_tiene',motivoNo:motivo,pagaOtro:motivo==='no_paga'?(paga.value.trim()||null):null,notaNo:nota.value.trim()||null,validado:ahora()},true);marcarPlanHecho({leadId:id});
       toast(`«${l.nombre}» descartado: no se volverá a recomendar`);trasNo(l);}}]);}
+function dialogoAtacar(){if(!puedeEscribir())return;
+  const inp=(ph,t)=>h('input',{class:'in',placeholder:ph,type:t||'text'});
+  const nom=inp('Empresa (obligatorio)'),prov=h('select',{class:'in'},opciones([['','Provincia'],...PROV_N.map(p=>[p,p])],'')),ciu=inp('Ciudad'),tel=inp('Teléfono','tel'),con=inp('Persona de contacto'),quien=inp('Quién me lo pasa'),
+    nota=h('textarea',{class:'in',rows:'3',placeholder:'Qué me han pedido (opcional)'});
+  const aviso=h('p',{class:'nota full',hidden:true});
+  abrirDialogo('Añadir para atacar',h('div',null,h('p',{class:'nota'},'Para cuando te dicen «ataca esta cuenta». Saldrá la primera en «Hacer». Si ya la tienes en tus cuentas, te pone un seguimiento para hoy.'),
+    h('div',{class:'campos'},h('label',{class:'campo full'},h('span',null,'Empresa'),nom),h('label',{class:'campo'},h('span',null,'Provincia'),prov),h('label',{class:'campo'},h('span',null,'Ciudad'),ciu),
+      h('label',{class:'campo'},h('span',null,'Teléfono'),tel),h('label',{class:'campo'},h('span',null,'Contacto'),con),h('label',{class:'campo full'},h('span',null,'Quién me lo pasa'),quien),h('label',{class:'campo full'},h('span',null,'Nota'),nota),aviso)),
+    [{txt:'Cancelar',clase:'ghost'},{txt:'Añadir',clase:'rojo',fn:async()=>{const n=nom.value.trim();if(!n){aviso.hidden=false;aviso.textContent='Escribe el nombre de la empresa.';return false;}
+      const motivo=['Me lo han pasado para atacar'+(quien.value.trim()?': '+quien.value.trim():''),nota.value.trim()].filter(Boolean).join('. ');
+      const o={nombre:n,nkey:nkey(n)};
+      try{const a=buscarCuentaPorEmpresa(o);
+        if(a){if(a.tipo==='bloqueada'){aviso.hidden=false;aviso.textContent=`«${a.nombre}» está en Bloqueadas: la lleva otro compañero.`;return false;}
+          await guardar(a.id,{seguimientos:[...(a.seguimientos||[]),{id:nid(),fecha:hoy(),texto:'Atacar: '+motivo,hecho:false,origen:'manual'}],historial:[...(a.historial||[]),entrada('Me la han pasado para atacar. '+motivo,'nota')]},true);
+          toast(`«${a.nombre}» ya la tienes: te la pongo en «Vence hoy».`);return;}
+        const ex=[...S.leads.values()].find(l=>(l.nkey||nkey(l.nombre))===o.nkey);
+        const pat={prioridad:true,estado:'nuevo',volver:null,motivo,confianza:100,telefono:tel.value.trim()||null,contacto:con.value.trim()?{nombre:con.value.trim(),cargo:'',fuente:'Me lo pasan'}:null};
+        if(ex){await guardarDoc('leads',ex.id,{prioridad:true,estado:'nuevo',volver:null,motivo,confianza:Math.max(ex.confianza||0,100),...(tel.value.trim()?{telefono:tel.value.trim()}:{})},true);toast(`«${ex.nombre}» ya estaba en Leads: sube al primer puesto de «Hacer».`);return;}
+        await crearDoc('leads',{nombre:n,nkey:o.nkey,cif:null,provincia:prov.value||null,ciudad:ciu.value.trim()||null,sector:null,productos:null,web:null,tamano:null,producto:'ambos',sentido:'ambos',paises:[],senal:{tipo:'noticia',fecha:hoy(),fuente:'Encargo directo',url:null},fuentes:[],origen:'manual',lote:'Añadido a mano',...pat});
+        toast(`«${n}» añadida: sale la primera en «Hacer».`);}catch{toast('No se ha podido guardar.');return false;}}}],{ancho:1});}
 async function bloquearLead(id){const l=S.leads.get(id);if(!l||!puedeEscribir())return;
   if(!confirm(`¿Bloquear «${l.nombre}»? La lleva otro compañero: pasa a Bloqueadas y no se te volverá a proponer.`))return;
   try{const ya=buscarCuentaPorEmpresa(l);let cid;
@@ -2150,7 +2170,7 @@ function puntoFoco(l){const c=S.config||{};const f=c.focoLeads||'mixto';if(f==='
   if(f==='import')return (s==='importacion'||s==='ambos')&&esAsia(l)?1:0;
   if(f==='export'){if(!(s==='exportacion'||s==='ambos'))return 0;const p=paisCanon(c.focoPais);if(!p)return 1;return paisesLead(l).includes(p)?2:0;}
   return 0;}
-const ordenFoco=(a,b)=>puntoFoco(b)-puntoFoco(a)||(b.confianza||0)-(a.confianza||0);
+const ordenFoco=(a,b)=>(b.prioridad?1:0)-(a.prioridad?1:0)||puntoFoco(b)-puntoFoco(a)||(b.confianza||0)-(a.confianza||0);
 function textoFoco(){const c=S.config||{};if(c.focoLeads==='import')return 'importación desde Asia';if(c.focoLeads==='export')return c.focoPais?'exportación a '+(paisCanon(c.focoPais)||c.focoPais):'exportación';return null;}
 function proponerPlan(prev){const dias=diasSemana(),lunes=dias[0],domingo=sumarDias(lunes,6),H=hoy();
   const fuera=new Set(prev?.diasFuera||[]);const libres=dias.filter(d=>!fuera.has(d)&&d>=(H>dias[4]?dias[0]:H));const libresTodos=dias.filter(d=>!fuera.has(d));
@@ -2771,7 +2791,7 @@ venc.sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));proximos.sort((
 const visitas=(S.plan?.items||[]).filter(i=>i.tipo==='visita'&&!i.hecho&&!i.cancelada&&i.dia&&i.dia<=H);
 let hechas=[];try{hechas=JSON.parse(localStorage.getItem('ac.hacerHoy.'+H)||'[]');}catch{}
 const hechasHoy=new Set(hechas);
-const leads=leadsVisibles().sort((a,b)=>(b.volver?1:0)-(a.volver?1:0)||(b.confianza||0)-(a.confianza||0));
+const leads=leadsVisibles().sort((a,b)=>(b.prioridad?1:0)-(a.prioridad?1:0)||(b.volver?1:0)-(a.volver?1:0)||puntoFoco(b)-puntoFoco(a)||(b.confianza||0)-(a.confianza||0));
 const llamados=hechas.filter(x=>x[0]==='l').length;
 const hoyLeads=leads.filter(l=>!hechasHoy.has('l'+l.id)).slice(0,Math.max(0,nL-llamados));
 return {H,venc,proximos,dorm,comp,proy,visitas,hoyLeads,nL,llamados,totalLeads:leads.length,hechasHoy};}
@@ -2818,7 +2838,7 @@ let vista='dia';try{vista=localStorage.getItem('ac.hacerVista')||'dia';}catch{}
 out.push(h('div',{style:'margin:0 0 12px'},segmento([['dia','Hoy'],['semana','Semana']],vista,v=>{try{localStorage.setItem('ac.hacerVista',v);}catch{}renderHacer();},'Vista')));
 const fSel=h('select',{class:'in','aria-label':'Qué leads me recomiendas'},opciones([['mixto','Leads: un poco de todo'],['import','Leads: importación (Asia)'],['export','Leads: exportación a un país']],S.config.focoLeads||'mixto'));
 fSel.addEventListener('change',()=>{const v=fSel.value;let pa=S.config.focoPais||'';if(v==='export'){const r=prompt('¿A qué país? (por ejemplo, EE. UU.)',pa||'EE. UU.');if(r!==null)pa=r.trim();}guardarConfig({focoLeads:v,focoPais:pa});toast(v==='mixto'?'Recomendación de leads: un poco de todo':v==='import'?'Te recomiendo leads de importación desde Asia':'Te recomiendo leads de exportación'+(pa?' a '+pa:''));});
-out.push(h('div',{style:'margin:0 0 12px'},fSel));
+out.push(h('div',{style:'margin:0 0 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center'},fSel,h('button',{class:'btn ghost',type:'button',onclick:dialogoAtacar},'Añadir para atacar')));
 if(vista==='semana'){rc(cont,[out[0],...hacerSemana(L,dorm)]);badgeHacer();return;}
 out.push(h('div',{class:'plan-resumen'},h('span',null,total?`Tienes ${total} cosa${total===1?'':'s'} por hacer hoy`:'Hoy no tienes nada pendiente. Buen día para captar.'),h('span',{class:'badge'},`Leads llamados hoy: ${L.llamados} de ${L.nL}`)));
 out.push(hacerSeccion('Vence hoy o está atrasado','Seguimientos y cotizaciones sin respuesta.',L.venc.map(v=>{const atras=diasEntre(v.fecha,L.H);return hacerFilaCuenta(v.a,`${v.txt}${atras>0?` · hace ${atras} día${atras===1?'':'s'}`:''}`,h('button',{class:'btn ok mini',type:'button',onclick:()=>{const cur=S.cuentas.get(v.a.id)||v.a;if(v.k==='seg')guardar(v.a.id,{seguimientos:(cur.seguimientos||[]).map(s=>s.id===v.ref?{...s,hecho:true}:s)},true);else guardar(v.a.id,{cotizaciones:(cur.cotizaciones||[]).map(c=>c.id===v.ref?{...c,seguimientoHecho:true}:c)},true);toast('Hecho');}},'Hecho'));}),'Todo al día.'));
@@ -3340,6 +3360,7 @@ $('#b-nueva').addEventListener('click',()=>dialogoNueva('mia'));
 $('#b-nueva-b').addEventListener('click',()=>dialogoNueva('bloqueada'));
 $('#b-export').addEventListener('click',exportar);
 $('#b-leads-internet').addEventListener('click',dialogoLeadsInternet);
+{const bb=document.createElement('button');bb.type='button';bb.className='btn ghost';bb.id='b-atacar';bb.textContent='Añadir para atacar';bb.addEventListener('click',dialogoAtacar);$('#b-leads-internet').parentNode.insertBefore(bb,$('#b-sectores'));}
 $('#b-leads-rapidos').addEventListener('click',dialogoLeadsRapidos);
 $('#b-ajustes').addEventListener('click',dialogoAjustes);
 $('#b-coche').addEventListener('click',abrirCoche);
