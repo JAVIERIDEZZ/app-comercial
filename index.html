@@ -801,6 +801,7 @@ tr.bloq .nombre .ic{width:16px;height:16px}
       <select id="fl-conf" aria-label="Confianza"><option value="">Confianza</option><option value="75">75 % o más</option><option value="50">50 % o más</option><option value="30">30 % o más</option></select>
       <select id="fl-prov" aria-label="Provincia"></select>
       <select id="fl-sentido" aria-label="Sentido"><option value="">Sentido</option><option value="importacion">Importación</option><option value="exportacion">Exportación</option></select>
+      <select id="fl-pais" aria-label="País de origen o destino"><option value="">País</option></select>
       <div class="acts"><button type="button" class="btn rojo" id="b-leads-internet"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></svg></span>Pedir leads a Claude</button><button type="button" class="btn ghost" id="b-sectores"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5.5h16l-6.2 7.4v5.6l-3.6 1.8v-7.4z"/></svg></span><span id="b-sectores-t">Sectores</span></button></div>
     </div>
     <div class="seg tabs-leads" id="leads-tabs" role="group" aria-label="Producto"></div>
@@ -1965,11 +1966,14 @@ const PRODUCTO_TXT={aereo:'Aéreo',maritimo:'Marítimo',ambos:'Aéreo y marítim
 const SENTIDO_TXT={importacion:'Importación',exportacion:'Exportación',ambos:'Import. y export.'};
 const MOTIVO_NO_TXT={sin_movimiento:'Sin movimiento aéreo ni marítimo',no_paga:'No paga él el transporte',descartado:'Descartado sin llamar',otro:'Otro motivo'};
 const ORDEN_LEADS=`Procesa los encargos pendientes de mi app Meiyo (${APP_URL}): busca en internet los leads pedidos siguiendo el «Manual para Claude» del documento «App del comercial – Requisitos» (${DOC_URL}), guárdalos en la colección «leads» de la app y marca cada encargo como hecho.`;
-S.fl={tab:'todos',tam:'',fact:'',conf:'',prov:'',sentido:'',q:''};S.limLeads=60;
+S.fl={tab:'todos',tam:'',fact:'',conf:'',prov:'',sentido:'',pais:'',q:''};S.limLeads=60;
 const leadEstado=l=>l.estado||'nuevo';
 function leadOculto(l){const a=buscarCuentaPorEmpresa(l);if(!a)return false;return a.tipo==='bloqueada'?'bloqueada':'mia';}
 const esDescartado=l=>['no_tiene','descartado'].includes(leadEstado(l));
 function leadsVisibles(){const H=hoy();return [...S.leads.values()].filter(l=>leadEstado(l)==='nuevo'&&!leadOculto(l)&&!(l.volver&&l.volver>H));}
+const PAIS_ALIAS={'usa':'Estados Unidos','eeuu':'Estados Unidos','ee uu':'Estados Unidos','ee.uu.':'Estados Unidos','us':'Estados Unidos','u.s.':'Estados Unidos','u.s.a.':'Estados Unidos','estados unidos':'Estados Unidos','united states':'Estados Unidos','america':'Estados Unidos','reino unido':'Reino Unido','uk':'Reino Unido','gran bretana':'Reino Unido','mejico':'México','mexico':'México','alemania':'Alemania','germany':'Alemania','francia':'Francia','italia':'Italia','portugal':'Portugal','china':'China','india':'India','canada':'Canadá','brasil':'Brasil','turquia':'Turquía','marruecos':'Marruecos','japon':'Japón','corea del sur':'Corea del Sur','emiratos arabes unidos':'Emiratos Árabes','emiratos':'Emiratos Árabes','arabia saudi':'Arabia Saudí','arabia saudita':'Arabia Saudí'};
+function paisCanon(t){const k=fold(String(t||'')).replace(/[()]/g,'').replace(/\s+/g,' ').trim();if(!k)return null;if(PAIS_ALIAS[k])return PAIS_ALIAS[k];const k2=k.replace(/\./g,'');if(PAIS_ALIAS[k2])return PAIS_ALIAS[k2];return k.charAt(0).toUpperCase()+k.slice(1);}
+function paisesLead(l){const p=l.paises;const arr=Array.isArray(p)?p:String(p||'').split(/[,;\/]| y | e /i);const out=new Set();for(const x of arr){const c=paisCanon(x);if(c)out.add(c);}return [...out];}
 function filtrarLeads(){const f=S.fl;const q=fold(f.q);let arr;
   if(f.tab==='descartados')arr=[...S.leads.values()].filter(esDescartado);
   else{arr=leadsVisibles();if(f.tab!=='todos')arr=arr.filter(l=>(l.producto||'ambos')===f.tab);}
@@ -1978,6 +1982,7 @@ function filtrarLeads(){const f=S.fl;const q=fold(f.q);let arr;
   if(f.conf)arr=arr.filter(l=>(l.confianza||0)>=Number(f.conf));
   if(f.prov)arr=arr.filter(l=>l.provincia===f.prov);
   if(f.sentido)arr=arr.filter(l=>l.sentido===f.sentido||l.sentido==='ambos');
+  if(f.pais)arr=arr.filter(l=>paisesLead(l).includes(f.pais));
   if(q)arr=arr.filter(l=>fold([l.nombre,l.sector,l.productos,l.motivo,l.paises,l.ciudad,l.provincia].join(' ')).includes(q));
   arr.sort(f.tab==='descartados'?(a,b)=>String(b.validado||'').localeCompare(String(a.validado||'')):(a,b)=>(b.confianza||0)-(a.confianza||0)||String(b.creado||'').localeCompare(String(a.creado||'')));
   return arr;}
@@ -1991,6 +1996,9 @@ function renderLeads(){const cont=$('#leads-cuerpo');if(!cont)return;
   rc($('#figs-leads'),h('div',{class:'fig'},h('div',{class:'k'},'Por llamar'),h('div',{class:'v'},String(vis.length))),
     h('div',{class:'fig'},h('div',{class:'k'},'Nuevos en 7 días'),h('div',{class:'v'},String(nuevosSem),h('small',null,` de ${S.config.objetivoLeads||25}`))),
     h('div',{class:'fig'},h('div',{class:'k'},'Aciertos'),h('div',{class:'v'},val.length?Math.round(pos/val.length*100)+' %':'—',h('small',null,val.length?` · ${pos} de ${val.length}`:' sin validar'))));
+  const sp=$('#fl-pais');if(sp){const cnt={};for(const l of vis)for(const c of paisesLead(l))cnt[c]=(cnt[c]||0)+1;if(S.fl.pais&&!cnt[S.fl.pais])cnt[S.fl.pais]=0;
+    const lista=Object.entries(cnt).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'es'));
+    rc(sp,h('option',{value:''},'País'),...lista.map(([c,n])=>h('option',{value:c},`${c} (${n})`)));sp.value=S.fl.pais||'';}
   const cuenta=t=>t==='descartados'?todos.filter(esDescartado).length:t==='todos'?vis.length:vis.filter(l=>(l.producto||'ambos')===t).length;
   rc($('#leads-tabs'),...[['todos','Todos'],['aereo','Aéreo'],['maritimo','Marítimo'],['ambos','Ambos'],['descartados','Descartados']].map(([k,t])=>
     h('button',{type:'button','aria-pressed':String(S.fl.tab===k),onclick:()=>{S.fl.tab=k;S.limLeads=60;renderLeads();}},t,h('b',null,String(cuenta(k))))));
@@ -2070,7 +2078,7 @@ function camposPedido(o){const cant=h('select',{class:'in'},opciones(o.cantidade
   const sent=h('select',{class:'in'},opciones([['ambos','Importación y exportación'],['importacion','Importación'],['exportacion','Exportación']],'ambos'));
   const prov=h('select',{class:'in'},opciones([['','Toda mi zona'],...PROV_N.map(p=>[p,p])],''));
   const tam=h('select',{class:'in'},opciones([['','Cualquier tamaño'],['muy_grande','Muy grandes'],['grande','Grandes'],['mediana','Medianas'],['pequena','Pequeñas']],''));
-  const sector=h('input',{class:'in',placeholder:'Sector o producto (opcional)'});const pais=h('input',{class:'in',placeholder:'País de origen o destino (opcional)'});
+  const sector=h('input',{class:'in',placeholder:'Sector o producto (opcional)'});const pais=h('input',{class:'in',placeholder:'País o países de destino/origen, p. ej. EE. UU. (opcional)'});
   const gem=h('input',{type:'checkbox'});
   const el=h('div',{class:'campos'},h('label',{class:'campo'},h('span',null,'Cuántos'),cant),h('label',{class:'campo'},h('span',null,'Producto'),prod),
     h('label',{class:'campo'},h('span',null,'Sentido'),sent),h('label',{class:'campo'},h('span',null,'Provincia'),prov),h('label',{class:'campo'},h('span',null,'Tamaño'),tam),
@@ -3306,7 +3314,7 @@ $('#q').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{S.f.q=e
 $('#qb').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{S.f.qb=e.target.value;renderBloqueadas();},120);});
 $('#ql').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{S.fl.q=e.target.value;S.limLeads=60;renderLeads();},120);});
 for(const [id,k] of [['#f-prov','prov'],['#f-estado','estado'],['#f-datos','datos'],['#f-orden','orden']])$(id).addEventListener('change',e=>{S.f[k]=e.target.value;S.limite=PAGINA;renderCuentas();});
-for(const [id,k] of [['#fl-tam','tam'],['#fl-fact','fact'],['#fl-conf','conf'],['#fl-prov','prov'],['#fl-sentido','sentido']])$(id).addEventListener('change',e=>{S.fl[k]=e.target.value;S.limLeads=60;renderLeads();});
+for(const [id,k] of [['#fl-tam','tam'],['#fl-fact','fact'],['#fl-conf','conf'],['#fl-prov','prov'],['#fl-sentido','sentido'],['#fl-pais','pais']])$(id).addEventListener('change',e=>{S.fl[k]=e.target.value;S.limLeads=60;renderLeads();});
 $('#b-nueva').addEventListener('click',()=>dialogoNueva('mia'));
 $('#b-nueva-b').addEventListener('click',()=>dialogoNueva('bloqueada'));
 $('#b-export').addEventListener('click',exportar);
