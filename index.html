@@ -3342,6 +3342,146 @@ $('#b-sectores')?.addEventListener('click',dialogoSectores);
 
 </script>
 <script>
+/* js/mustwin.js · Must wins y oportunidad */
+'use strict';
+const OP_TXT={si:'Hay oportunidad',quiza:'Quizá hay oportunidad',no:'Sin oportunidad'};
+const OP_CORTO={si:'Oportunidad: sí',quiza:'Oportunidad: quizá',no:'Oportunidad: no'};
+const esMW=x=>!!(x&&x.mustwin);
+const MWSVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg>';
+function btnMW(col,x){const on=esMW(x);
+  const b=h('button',{class:'mw-btn'+(on?' on':''),type:'button','aria-pressed':String(on),title:on?'Quitar de Must wins':'Marcar como Must win','aria-label':on?'Quitar de Must wins':'Marcar como Must win',
+    onclick:e=>{e.stopPropagation();e.preventDefault();if(col==='leads')guardarDoc('leads',x.id,{mustwin:!on},true);else guardar(x.id,{mustwin:!on},true);toast(on?`«${x.nombre}» ya no es Must win`:`«${x.nombre}» es Must win`);}});
+  b.innerHTML=MWSVG;return b;}
+function chipOp(x){return x&&x.oportunidad&&OP_CORTO[x.oportunidad]?h('span',{class:'badge b-op op-'+x.oportunidad},OP_CORTO[x.oportunidad]):null;}
+function dialogoOportunidad(col,id){const m=col==='leads'?S.leads:S.cuentas;const x=m.get(id);if(!x)return;
+  const poner=v=>{const p={oportunidad:v,oportunidadFecha:ahora()};if(col==='leads')guardarDoc('leads',id,p,true);else guardar(id,p,true);toast(`«${x.nombre}»: ${OP_TXT[v].toLowerCase()}`);};
+  abrirDialogo('¿Tenemos alguna oportunidad con '+x.nombre+'?',h('div',{class:'campos'},h('p',{class:'full nota',style:'margin:0'},
+    'Lo guardo en la cuenta para que luego puedas filtrar en Cuentas por oportunidad. Puedes cambiarlo cuando quieras desde su ficha.')),
+    [{txt:'Más tarde',clase:'ghost'},{txt:'No tenemos',clase:'ghost',fn:()=>poner('no')},{txt:'Quizá',clase:'ghost',fn:()=>poner('quiza')},{txt:'Sí, tenemos',clase:'rojo',fn:()=>poner('si')}]);}
+/* tras «Tiene» preguntar la oportunidad */
+const _mw_validarTiene=validarTiene;
+validarTiene=async function(id){await _mw_validarTiene(id);const l=S.leads.get(id);if(l&&l.estado==='tiene'&&l.cuentaId&&S.cuentas.has(l.cuentaId)&&!S.cuentas.get(l.cuentaId).oportunidad)setTimeout(()=>dialogoOportunidad('cuentas',l.cuentaId),350);};
+/* «Han contestado»: interés alto o medio rellena la oportunidad */
+const _mw_guardarDoc=guardarDoc;
+guardarDoc=function(col,id,patch,ya){if(col==='leads'&&patch&&patch.estado==='tiene'&&patch.interes&&patch.cuentaId&&patch.interes!=='ahora no'){const cid=patch.cuentaId,v=patch.interes==='alto'?'si':'quiza';
+  setTimeout(()=>{const c=S.cuentas.get(cid);if(c&&!c.oportunidad)_mw_guardarDoc('cuentas',cid,{oportunidad:v,oportunidadFecha:ahora()},true);},700);}
+  return _mw_guardarDoc(col,id,patch,ya);};
+/* filtros y orden: los must wins primero */
+const _mw_filtrar=filtrar;
+filtrar=function(tipo){let arr=_mw_filtrar(tipo);if(tipo!=='mia')return arr;
+  if(S.f.mw)arr=arr.filter(esMW);
+  if(S.f.op)arr=arr.filter(a=>S.f.op==='_sin'?!a.oportunidad:a.oportunidad===S.f.op);
+  return arr.sort((a,b)=>(esMW(b)?1:0)-(esMW(a)?1:0));};
+const _mw_filtrarLeads=filtrarLeads;
+filtrarLeads=function(){let arr=_mw_filtrarLeads();if(S.fl.mw)arr=arr.filter(esMW);
+  if(S.fl.op)arr=arr.filter(l=>S.fl.op==='_sin'?!l.oportunidad:l.oportunidad===S.fl.op);
+  return arr.sort((a,b)=>(esMW(b)?1:0)-(esMW(a)?1:0));};
+const _mw_limpiar=limpiarFiltros;
+limpiarFiltros=function(){S.f.mw='';S.f.op='';if($('#f-mw'))$('#f-mw').value='';if($('#f-op'))$('#f-op').value='';_mw_limpiar();};
+/* tarjetas y filas */
+const _mw_tarjetaLead=tarjetaLead;
+tarjetaLead=function(l){const el=_mw_tarjetaLead(l);const cab=el.querySelector('.lead-cab');if(cab)cab.insertBefore(btnMW('leads',l),cab.firstChild);
+  if(esMW(l))el.classList.add('mw');const bd=el.querySelector('.badges');const co=chipOp(l);if(bd&&co)bd.appendChild(co);return el;};
+const _mw_fila=fila;
+fila=function(a){const tr=_mw_fila(a);const td=tr.querySelector('td');if(td&&a.tipo!=='bloqueada'){const n=td.querySelector('.nombre');if(n)n.parentNode.insertBefore(btnMW('cuentas',a),n);if(esMW(a))tr.classList.add('mw');
+  const co=chipOp(a);if(co){let c=td.querySelector('.chips');if(!c){c=h('div',{class:'chips'});td.appendChild(c);}c.appendChild(co);}}return tr;};
+const _mw_leadInfo=leadInfo;
+leadInfo=function(l,corto){const r=_mw_leadInfo(l,corto);return esMW(l)?[h('div',{class:'item-x',style:'margin-top:3px'},h('span',{class:'badge b-mw'},'★ Must win')),...r]:r;};
+const _mw_hacerFilaCuenta=hacerFilaCuenta;
+hacerFilaCuenta=function(a,txt,extra){const li=_mw_hacerFilaCuenta(a,txt,extra);if(esMW(a)){const t=li.querySelector('.item-t');if(t)t.appendChild(h('span',{class:'badge b-mw'},'★ Must win'));}return li;};
+const _mw_filaItem=filaItem;
+filaItem=function(i,dias){const el=_mw_filaItem(i,dias);const x=i.cuentaId?S.cuentas.get(i.cuentaId):i.leadId?S.leads.get(i.leadId):null;
+  if(esMW(x)){const t=el.querySelector('.item-t');if(t)t.appendChild(h('span',{class:'badge b-mw'},'★ Must win'));}return el;};
+/* hacer: los must wins van los primeros */
+const _mw_hacerLista=hacerLista;
+hacerLista=function(){const L=_mw_hacerLista();const k=x=>esMW(x.a||x)?0:1;L.dorm.sort((x,y)=>k(x)-k(y));L.comp.sort((x,y)=>k(x)-k(y));L.proy.sort((x,y)=>k(x)-k(y));
+  const n=L.hoyLeads.length;const mw=leadsVisibles().filter(l=>esMW(l)&&!L.hechasHoy.has('l'+l.id)).sort((a,b)=>(b.confianza||0)-(a.confianza||0));
+  if(mw.length&&n){const ids=new Set(mw.map(l=>l.id));L.hoyLeads=[...mw,...L.hoyLeads.filter(l=>!ids.has(l.id))].slice(0,n);}return L;};
+/* planificador de visitas: los must wins puntúan más */
+const _mw_visitaPuntuar=visitaPuntuar;
+visitaPuntuar=function(a,base,H){const r=_mw_visitaPuntuar(a,base,H);if(esMW(a)){r.sc+=35;r.why=['Must win',...r.why];}return r;};
+/* ficha: estrella y oportunidad */
+const _mw_cabFicha=cabFicha;
+cabFicha=function(a){const r=_mw_cabFicha(a);if(a.tipo==='bloqueada')return r;const bd=r[r.length-1];
+  if(bd&&bd.appendChild){bd.appendChild(btnMW('cuentas',a));if(esMW(a))bd.appendChild(h('span',{class:'badge b-mw'},'★ Must win'));
+    const sel=h('select',{class:'in op-sel','aria-label':'Oportunidad',onchange:e=>{guardar(a.id,{oportunidad:e.target.value||null,oportunidadFecha:ahora()},true);}},
+      h('option',{value:''},'Oportunidad: sin valorar'),...[['si','Oportunidad: sí'],['quiza','Oportunidad: quizá'],['no','Oportunidad: no']].map(([v,t])=>h('option',{value:v,selected:a.oportunidad===v},t)));
+    bd.appendChild(sel);}
+  return r;};
+/* tira de Must wins arriba de Hoy, Hacer, Visitas y Mercado */
+function tiraMW(){const cu=mias().filter(esMW).map(a=>({col:'cuentas',x:a}));const le=leadsVisibles().filter(esMW).map(l=>({col:'leads',x:l}));
+  const todos=[...cu,...le];if(!todos.length)return null;const vis=todos.slice(0,10);
+  return h('section',{class:'mw-tira'},h('div',{class:'mw-t'},h('span',{class:'mw-ic',html:MWSVG}),h('b',null,`Must wins (${todos.length})`)),
+    h('div',{class:'mw-chips'},vis.map(({col,x})=>h('button',{type:'button',class:'chip-b mw-chip',onclick:()=>{if(col==='cuentas')abrirFicha(x.id);else{S.fl={...S.fl,tab:'todos',q:x.nombre,mw:''};irA('leads');}}},x.nombre,h('small',null,col==='cuentas'?' · cuenta':' · lead'),chipOp(x))),
+      todos.length>vis.length?h('a',{class:'chip-b',href:'#cuentas',onclick:()=>{S.f.mw='1';if($('#f-mw'))$('#f-mw').value='1';}},`+${todos.length-vis.length} más`):null));}
+for(const [vista,cont] of [['plan','#plan-cuerpo'],['hacer','#hacer-cuerpo'],['visitas','#visitas-cuerpo'],['mercado','#mercado-cuerpo']]){const f=RENDER[vista];if(!f)continue;
+  RENDER[vista]=function(){f();const c=$(cont);if(c)c.querySelectorAll(':scope>.mw-tira').forEach(e=>e.remove());const t=tiraMW();if(c&&t)c.insertBefore(t,c.firstChild);};}
+/* desplegables nuevos */
+function montarFiltrosMW(){
+  if(!$('#f-mw')&&$('#f-datos')){const a=h('select',{id:'f-mw','aria-label':'Must wins'},h('option',{value:''},'Todas'),h('option',{value:'1'},'★ Solo Must wins'));
+    const b=h('select',{id:'f-op','aria-label':'Oportunidad'},h('option',{value:''},'Oportunidad'),h('option',{value:'si'},'Hay oportunidad'),h('option',{value:'quiza'},'Quizá hay oportunidad'),h('option',{value:'no'},'Sin oportunidad'),h('option',{value:'_sin'},'Sin valorar'));
+    $('#f-datos').after(a,b);
+    a.addEventListener('change',e=>{S.f.mw=e.target.value;S.limite=PAGINA;renderCuentas();});b.addEventListener('change',e=>{S.f.op=e.target.value;S.limite=PAGINA;renderCuentas();});}
+  if(!$('#fl-mw')&&$('#fl-fact')){const a=h('select',{id:'fl-mw','aria-label':'Must wins'},h('option',{value:''},'Todos'),h('option',{value:'1'},'★ Solo Must wins'));
+    const b=h('select',{id:'fl-op','aria-label':'Oportunidad'},h('option',{value:''},'Oportunidad'),h('option',{value:'si'},'Hay oportunidad'),h('option',{value:'quiza'},'Quizá hay oportunidad'),h('option',{value:'no'},'Sin oportunidad'),h('option',{value:'_sin'},'Sin valorar'));
+    $('#fl-fact').after(a,b);
+    a.addEventListener('change',e=>{S.fl.mw=e.target.value;S.limLeads=60;renderLeads();});b.addEventListener('change',e=>{S.fl.op=e.target.value;S.limLeads=60;renderLeads();});}}
+montarFiltrosMW();
+/* sección propia de Must wins */
+IC.star='<svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg>';
+VISTAS.push('mustwin');
+{const sec=h('section',{id:'v-mustwin',class:'view',hidden:true},h('div',{class:'head'},h('div',null,h('h1',null,'Must wins'),h('p',{class:'sub'},'Las empresas clave, todas juntas: cuentas y leads. Marca una con la estrella en cualquier lista.'))),h('div',{id:'mustwin-cuerpo'}));
+  $('#v-mercado').after(sec);
+  const tab=h('a',{href:'#mustwin',id:'tab-mustwin'},h('span',{class:'ic',html:IC.star}),'Must wins');$('#tab-mercado').before(tab);}
+S.mwv=S.mwv||{tipo:'todos',op:'',q:''};
+function mwFilaCuenta(a){const u=ultimoContacto(a);const n=u?diasEntre(String(u).slice(0,10),hoy()):null;
+  const seg=(a.seguimientos||[]).filter(s=>!s.hecho&&s.fecha).sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)))[0];
+  const txt=[n==null?'Sin contacto registrado':`Último contacto hace ${n} día${n===1?'':'s'}`,seg?`Seguimiento ${fechaCorta(seg.fecha)}: ${seg.texto||''}`:null,[a.ciudad,a.provincia].filter(Boolean).filter((x,i,r)=>r.indexOf(x)===i).join(', ')||null].filter(Boolean).join(' · ');
+  const li=hacerFilaCuenta(a,txt);const t=li.querySelector('.item-t');if(t){t.insertBefore(btnMW('cuentas',a),t.firstChild);const co=chipOp(a);if(co)t.appendChild(co);t.appendChild(h('span',{class:'badge'},'Cuenta'));}
+  const acc=li.querySelector('.item-acc');if(acc)acc.appendChild(h('select',{class:'in op-sel','aria-label':'Oportunidad',onchange:e=>guardar(a.id,{oportunidad:e.target.value||null,oportunidadFecha:ahora()},true)},
+    h('option',{value:''},'Oportunidad: sin valorar'),...[['si','Oportunidad: sí'],['quiza','Oportunidad: quizá'],['no','Oportunidad: no']].map(([v,tx])=>h('option',{value:v,selected:a.oportunidad===v},tx))));
+  return li;}
+function renderMustWin(){const cont=$('#mustwin-cuerpo');if(!cont)return;const f=S.mwv;
+  if(S.cargando&&!S.sinDb){rc(cont,h('p',{class:'cargando'},'Cargando…'));return;}
+  const okOp=x=>!f.op||(f.op==='_sin'?!x.oportunidad:x.oportunidad===f.op);
+  const ORD={si:0,quiza:1,undefined:2,no:3};const ordOp=(a,b)=>(ORD[a.oportunidad]??2)-(ORD[b.oportunidad]??2);
+  const cu=mias().filter(esMW).filter(okOp).sort((a,b)=>ordOp(a,b)||cmpNombre(a,b));
+  const le=[...S.leads.values()].filter(esMW).filter(l=>!esDescartado(l)).filter(okOp).sort((a,b)=>ordOp(a,b)||(b.confianza||0)-(a.confianza||0));
+  const totC=mias().filter(esMW).length,totL=[...S.leads.values()].filter(l=>esMW(l)&&!esDescartado(l)).length;
+  const out=[];
+  out.push(h('div',{class:'plan-resumen'},h('span',null,(totC+totL)?`${totC+totL} Must win${totC+totL===1?'':'s'}: ${totC} cuenta${totC===1?'':'s'} y ${totL} lead${totL===1?'':'s'}`:'Todavía no has marcado ningún Must win.'),
+    h('span',{class:'badge b-op op-si'},'Con oportunidad: '+[...mias().filter(esMW),...[...S.leads.values()].filter(esMW)].filter(x=>x.oportunidad==='si').length)));
+  const sel=h('select',{class:'in','aria-label':'Oportunidad',onchange:e=>{f.op=e.target.value;renderMustWin();}},
+    h('option',{value:''},'Oportunidad (todas)'),...[['si','Hay oportunidad'],['quiza','Quizá hay oportunidad'],['no','Sin oportunidad'],['_sin','Sin valorar']].map(([v,t])=>h('option',{value:v,selected:f.op===v},t)));
+  out.push(h('div',{class:'toolbar',style:'margin:0 0 12px;gap:8px;flex-wrap:wrap'},segmento([['todos','Todos'],['cuentas','Cuentas'],['leads','Leads']],f.tipo,v=>{f.tipo=v;renderMustWin();},'Mostrar'),sel));
+  /* añadir uno nuevo */
+  const res=h('div',{class:'mw-res'});
+  const q=h('input',{class:'in',type:'search',placeholder:'Añadir un Must win: busca una empresa o un lead…',value:f.q||'','aria-label':'Buscar para añadir un Must win'});
+  const pintar=()=>{const t=fold(q.value);f.q=q.value;if(t.length<2){rc(res,);return;}
+    const hit=[...mias().map(x=>({col:'cuentas',x})),...[...S.leads.values()].filter(l=>!esDescartado(l)).map(x=>({col:'leads',x}))].filter(({x})=>!esMW(x)&&fold([x.nombre,x.ciudad,x.provincia,x.sector].join(' ')).includes(t)).slice(0,8);
+    rc(res,hit.length?h('ul',{class:'items'},hit.map(({col,x})=>h('li',{class:'item'},h('div',{class:'item-c'},h('div',{class:'item-t'},btnMW(col,x),h('b',null,x.nombre),h('span',{class:'badge'},col==='cuentas'?'Cuenta':'Lead'),x.provincia?h('span',{class:'nota'},' '+x.provincia):null))))):h('p',{class:'nota'},'Nada con ese nombre.'));};
+  q.addEventListener('input',pintar);pintar();
+  out.push(h('section',{class:'caja',style:'margin-bottom:14px'},h('h2',{class:'h2s'},'Añadir'),q,res));
+  if(f.tipo!=='leads')out.push(h('section',{class:'caja',style:'margin-bottom:14px'},h('h2',{class:'h2s'},`Cuentas Must win (${cu.length})`),cu.length?h('ul',{class:'items'},cu.map(mwFilaCuenta)):h('p',{class:'nota'},totC?'Ninguna con ese filtro.':'Marca una cuenta con la estrella en My Accounts o en su ficha.')));
+  if(f.tipo!=='cuentas')out.push(h('section',{style:'margin-bottom:14px'},h('h2',{class:'h2s'},`Leads Must win (${le.length})`),le.length?h('div',{class:'leads-lista'},le.map(tarjetaLead)):h('p',{class:'nota'},totL?'Ninguno con ese filtro.':'Marca un lead con la estrella en la lista de Leads.')));
+  rc(cont,...out);const act=document.activeElement;}
+RENDER.mustwin=renderMustWin;
+{const st=document.createElement('style');st.textContent=`
+.mw-btn{border:0;background:transparent;cursor:pointer;padding:2px 4px;margin-right:4px;border-radius:8px;line-height:0;color:var(--ink3,#8a94a6);vertical-align:middle;flex:none}
+.mw-btn svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.mw-btn:hover{color:#d97706}
+.mw-btn.on{color:#d97706}.mw-btn.on svg{fill:#f59e0b;stroke:#d97706}
+.lead.mw,tr.mw{box-shadow:inset 3px 0 0 #f59e0b}
+.b-mw{background:#fef3c7;color:#92400e}
+.b-op.op-si{background:var(--ok-soft);color:var(--ok)}.b-op.op-quiza{background:var(--warn-soft);color:var(--warn)}.b-op.op-no{background:var(--bad-soft);color:var(--bad)}
+.mw-tira{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 12px;border-radius:14px;background:#fffbeb;box-shadow:inset 0 0 0 1px #fde68a}
+.mw-t{display:flex;align-items:center;gap:6px;color:#92400e}.mw-ic svg{width:18px;height:18px;fill:#f59e0b;stroke:#d97706;stroke-width:1.6}
+.mw-chips{display:flex;flex-wrap:wrap;gap:6px}.mw-chip small{opacity:.7;margin-left:2px}.mw-chip .badge{margin-left:6px}
+.lead-cab h3{display:inline}.op-sel{width:auto;min-height:34px;padding:2px 8px}
+@media (prefers-color-scheme:dark){.mw-tira{background:#2a2108;box-shadow:inset 0 0 0 1px #5b4510}.mw-t{color:#fcd34d}.b-mw{background:#3a2c08;color:#fcd34d}}
+`;document.head.appendChild(st);}
+</script>
+<script>
 /* js/main.js */
 'use strict';
 /* ---------- eventos y arranque ---------- */
@@ -3395,7 +3535,7 @@ ruta();init();
 /* shell.js — armazón tipo app: barras, menú «Más», portada de Hoy, conexión y bienvenida. */
 'use strict';
 (function(){
-const TITULOS={plan:'Hoy',hacer:'Hacer',visitas:'Visitas',leads:'Leads',cuentas:'My Accounts',mercado:'Mercado',mapa:'Mapa',panel:'Panel',bloqueadas:'Bloqueadas',importar:'Importar'};
+const TITULOS={mustwin:'Must wins',plan:'Hoy',hacer:'Hacer',visitas:'Visitas',leads:'Leads',cuentas:'My Accounts',mercado:'Mercado',mapa:'Mapa',panel:'Panel',bloqueadas:'Bloqueadas',importar:'Importar'};
 const EN_MAS=['mapa','panel','bloqueadas','importar'];
 const lsG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch{return d;}};
 const lsS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
@@ -3453,12 +3593,12 @@ const _render=render;
 render=function(){_render();try{pintarHero();pintarBarras();}catch(e){console.warn(e);}};
 
 /* ---------- menú «Más» ---------- */
-const APP_V='1.17.0';
+const APP_V='1.18.0';
 async function actualizarApp(){toast('Buscando la última versión…');try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();}catch{}try{for(const k of await caches.keys())if(k.startsWith('ac-'))await caches.delete(k);}catch{}
 location.replace(location.pathname+'?v='+Date.now()+location.hash);}
 function abrirMas(){const m=$('#mas');const n=$('#n-bloq')?.textContent||'0';
   const tile=(c,i,t,sub,fn,extra)=>h('button',{type:'button',onclick:()=>{cerrarMas();fn();}},h('span',{class:'bola '+c},ic(i)),h('span',{class:'tt'},t,sub?h('small',null,sub):null),extra||null);
-  const tiles=[tile('c1','map','Mapa','Cerca de ti',()=>irA('mapa')),tile('c2','globe','Mercado','Informe',()=>irA('mercado')),tile('c2','panel','Panel','Embudo y volumen',()=>irA('panel')),
+  const tiles=[tile('c4','star','Must wins','Tus empresas clave',()=>irA('mustwin')),tile('c1','map','Mapa','Cerca de ti',()=>irA('mapa')),tile('c2','globe','Mercado','Informe',()=>irA('mercado')),tile('c2','panel','Panel','Embudo y volumen',()=>irA('panel')),
     tile('c3','lock','Bloqueadas','De compañeros',()=>irA('bloqueadas'),n!=='0'?h('b',{class:'n'},n):null),tile('c4','subir','Importar','Excel, CSV o PDF',()=>irA('importar')),
     tile('c5','car','Modo coche','Botones grandes',abrirCoche),tile('c6','gear','Ajustes','Objetivo y pausa',dialogoAjustes),
     tile('c9','nube','Conexión','Datos y copias',dialogoConexion),tile('c7','refrescar','Actualizar','Versión '+APP_V,actualizarApp),tile('c8','globe','Pedir leads','A Claude',()=>{irA('leads');dialogoLeadsInternet();})];
